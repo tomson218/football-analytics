@@ -1,6 +1,6 @@
 # Football Analytics
 
-![Python](https://img.shields.io/badge/Python-3.13%2B-3776AB?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-9.7-4479A1?logo=mysql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
@@ -11,11 +11,11 @@ A data warehouse of football matches from five top European leagues, fed by an E
 
 Charts generated from the data in the warehouse (8,621 matches from the 2020/21–2024/25 seasons).
 
-![Elo rating over time for top teams](docs/images/elo_time_series.png)
+![Elo rating over time for top teams](docs/images/charts/elo_time_series.png)
 
 | Elo rating distribution by league | Shots on target vs goals |
 |---|---|
-| ![Elo rating distribution by league](docs/images/elo_by_league.png) | ![Regression: shots on target vs goals](docs/images/shots_vs_goals.png) |
+| ![Elo rating distribution by league](docs/images/charts/elo_by_league.png) | ![Regression: shots on target vs goals](docs/images/charts/shots_vs_goals.png) |
 
 ### Prediction app
 
@@ -23,9 +23,11 @@ The web app sends bookmaker odds and the Asian Handicap to the API, which return
 
 | Before: the form opens with each field at its minimum allowed value | After: odds entered (home 1.85, away 4.20, handicap −0.5) and prediction returned |
 |---|---|
-| ![Prediction form before entering odds](docs/images/frontend_form_empty.png) | ![Prediction form with entered odds and the result](docs/images/frontend_form_result.png) |
+| ![Prediction form before entering odds](docs/images/frontend/frontend_form_empty.png) | ![Prediction form with entered odds and the result](docs/images/frontend/frontend_form_result.png) |
 
 The API is documented in [docs/API.md](docs/API.md), covering its endpoints, request and response fields, and Python functions. With the API running, interactive Swagger docs are at `http://localhost:8080/docs`; a standalone copy is in [docs/api/index.html](docs/api/index.html).
+
+The Python code is documented in [docs/python/](docs/python/README.md): every function with its description and parameters.
 
 ## Dataset
 
@@ -47,6 +49,30 @@ The project uses the **[Club Football Match Data (2000–2025)](https://www.kagg
 | `dim_date` | Calendar |
 | `fact_matches` | Results, match statistics, Elo ratings and bookmaker odds |
 
+```mermaid
+erDiagram
+    fact_matches }o--|| dim_date : date_id
+    fact_matches }o--|| dim_season : season_id
+    fact_matches }o--|| dim_division : division_id
+    fact_matches }o--|| dim_country : country_id
+    fact_matches }o--|| dim_team : "home_team_id, away_team_id"
+```
+
+It is a star schema: every dimension is linked directly to `fact_matches`, and dimensions are never linked to each other. `dim_team` is used twice, as the home and the away team.
+
+CHECK constraints limit columns such as `ft_result` (`H`, `D`, `A`), `country_code` and `day_of_week` to their allowed values. They are part of the table definitions in `backend/database/tables/`, and the allowed values are in `backend/common/constants.py`.
+
+#### Upgrading an existing database
+
+Databases created before the `*_key` columns were renamed to `*_id`, the CHECK constraints were added and the schema became a star need these commands once, from `backend`. Run them before the ETL:
+
+```bash
+python -m database.migrations.rename_keys_to_ids
+python -m database.migrations.to_star_schema
+python database/main_dw_db.py                       # recreates the views
+python -m database.migrations.add_checks
+```
+
 ## Statistical analysis
 
 The analysis reads from the `v_matches_enriched` view, which joins the fact table with its dimensions.
@@ -55,6 +81,22 @@ The analysis reads from the `v_matches_enriched` view, which joins the fact tabl
 - **Relationships** — Pearson correlation between the half-time and full-time result, linear regression of shots on target and goals, and a correlation matrix saved to `correlation_matrix.xlsx`.
 - **Bookmaker odds** — odds distribution, implied probability and bookmaker margin.
 - **9 charts** — number of teams per league, cards, Elo rating over time and by league, goal distributions, fouls, and goals versus shots on target.
+
+### Charts
+
+The Elo charts and the shots regression are in the [Preview](#preview).
+
+| Number of teams per league | Share of teams per league |
+|---|---|
+| ![Number of teams per league: Serie A 30, La Liga 27, Ligue 1 26, Eredivisie 25, Bundesliga 25](docs/images/charts/teams_by_league.png) | ![Share of teams per league](docs/images/charts/teams_share_by_league.png) |
+
+| Goals scored by the home team | Goals scored by the away team |
+|---|---|
+| ![Histogram of goals scored by the home team](docs/images/charts/goals_home.png) | ![Histogram of goals scored by the away team](docs/images/charts/goals_away.png) |
+
+| Average cards per match | Fouls by league |
+|---|---|
+| ![Average cards per match: yellow 1.87 home and 2.11 away, red 0.1 each](docs/images/charts/cards.png) | ![Distribution of fouls by league](docs/images/charts/fouls_by_league.png) |
 
 ## Machine learning models
 
@@ -73,9 +115,30 @@ Three CatBoost classifiers predict **HomeNoLose**: whether the home team does no
 
 The feature lists are defined in `backend/common/constants.py` (`FEATURE_COLS_BASE`, `FEATURE_COLS_10`, `FEATURE_COLS_6`).
 
+### Feature importance
+
+Bookmaker odds dominate all three models.
+
+| 6-feature model (used by the API) | 10-feature model |
+|---|---|
+| ![Feature importance of the 6-feature model](docs/images/ml/feature_importance_6feat.png) | ![Feature importance of the 10-feature model](docs/images/ml/feature_importance_10feat.png) |
+
+<details>
+<summary>Base model (25 features)</summary>
+
+![Feature importance of the base model](docs/images/ml/feature_importance_base.png)
+
+</details>
+
+### Confusion matrix
+
+Base model on the 863 test matches. It finds 513 of the 591 matches the home team did not lose, but only 104 of the 272 away wins. Its accuracy is 71.5%; always predicting "home no lose" would give 68.5%.
+
+![Confusion matrix of the base model on the test set](docs/images/ml/confusion_matrix.png)
+
 ### Training curves
 
-![CatBoost training curves: log loss and validation AUC per iteration for the 6-feature and base models](docs/images/training_curves.png)
+![CatBoost training curves: log loss and validation AUC per iteration for the 6-feature and base models](docs/images/ml/training_curves.png)
 
 - **6-feature model**: train and validation log loss stay together, so the model does not overfit. Validation AUC peaks at 0.755 around iteration 19 and settles at 0.751 after 100 iterations.
 - **Base model**: after about 50 iterations, train log loss keeps falling while validation log loss stops improving, and from about iteration 170 it rises. The model is memorising the training data. Validation AUC holds around 0.75 until iteration 150, then drops to 0.739 by iteration 300. Fewer iterations or early stopping would likely help it.
@@ -91,7 +154,8 @@ There is no log for the 10-feature model, because a later run overwrote it. Each
 
 ## Requirements
 
-- Python 3.13 or newer
+- Python 3.14 (3.15 is not supported yet, because CatBoost has no build for it)
+- Node 26 and pnpm (only to run the frontend without Docker)
 - Docker with Docker Compose (for the MySQL database)
 - The dataset files saved as:
   - `backend/csv/raw/raw_Matches.csv` — matches; columns as in the `raw_Matches` table (`backend/database/tables/raw/raw_matches.py`), including the leading `id` column,
@@ -179,7 +243,7 @@ football-analytics/
 │   ├── scripts/                 # Run scripts
 │   ├── statistical_analysis/    # Statistics and charts
 │   └── requirements.txt
-├── docs/images/                 # Chart screenshots for the README
+├── docs/images/                 # README images: charts/, frontend/ and ml/
 ├── docker-compose.yaml
 ├── LICENSE
 └── README.md

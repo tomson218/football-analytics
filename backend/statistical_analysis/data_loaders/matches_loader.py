@@ -3,8 +3,9 @@ matches_loader.py — Loads match data from v_matches_enriched view in football_
 Used by the statistics and chart entry points.
 """
 import pandas as pd
-from .db_utils.read_sql import read_sql_to_df
-from .db_utils.convert_types import convert_enriched_types
+from common.columns import convert_to_int, convert_to_numeric
+from common.constants import FORM_COLS, GOAL_COLS, MATCH_STATS_COLS, NUMERIC_COLS
+from .read_sql import read_sql_to_df
 
 
 def load_matches_df() -> pd.DataFrame:
@@ -20,6 +21,15 @@ def load_matches_df() -> pd.DataFrame:
     Over25, Under25, MaxOver25, MaxUnder25, HandiSize, HandiHome, HandiAway,
     C_LTH, C_LTA, C_VHD, C_VAD, C_HTB, C_PHB, MatchDate
     """
-    df = read_sql_to_df("SELECT * FROM v_matches_enriched")
-    df = convert_enriched_types(df)
+    df = read_sql_to_df("SELECT v.* FROM v_matches_enriched AS v")
+    convert_to_numeric(df, NUMERIC_COLS)
+    convert_to_int(df, FORM_COLS + GOAL_COLS + MATCH_STATS_COLS)
+    return df
+
+
+def load_matches_with_log():
+    """Load the matches and print how many were loaded."""
+    print("Loading data from MySQL database...")
+    df = load_matches_df()
+    print(f"Loaded {len(df)} matches.\n")
     return df

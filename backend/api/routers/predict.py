@@ -3,10 +3,11 @@ routers/predict.py — /predict/* endpoints.
 Feature importance and HomeNoLose prediction using the trained CatBoost model.
 """
 from functools import wraps
-
 from fastapi import APIRouter, HTTPException
-
-from ..models import OddsPredictionRequest, OddsPredictionResponse
+from ..models import (
+    DataStatsResponse, FeatureImportanceResponse, ModelMetricsResponse,
+    OddsPredictionRequest, OddsPredictionResponse,
+)
 from ..services.prediction.data_stats import get_data_stats as _get_data_stats
 from ..services.prediction.feature_importance import get_feature_importance as _get_feature_importance
 from ..services.prediction.model_metrics import get_model_metrics as _get_model_metrics
@@ -19,12 +20,21 @@ SERVER_ERROR = {500: {"description": "Unexpected error, e.g. the model file or t
 
 
 def example(body, extra=None):
-    """Build an OpenAPI `responses` entry with an example 200 body, for Swagger."""
+    """Build an OpenAPI `responses` entry with an example 200 body, for Swagger.
+
+    Args:
+        body: Example response body.
+        extra: Additional responses to document.
+    """
     return {200: {"content": {"application/json": {"example": body}}}, **SERVER_ERROR, **(extra or {})}
 
 
 def errors_as_http_500(endpoint):
-    """Report unexpected endpoint errors as HTTP 500 with the error message."""
+    """Report unexpected endpoint errors as HTTP 500 with the error message.
+
+    Args:
+        endpoint: Endpoint function to wrap.
+    """
     @wraps(endpoint)
     def wrapper(*args, **kwargs):
         try:
@@ -34,8 +44,25 @@ def errors_as_http_500(endpoint):
     return wrapper
 
 
+def to_model_features(request: OddsPredictionRequest):
+    """Map the request fields to the feature names used by the model.
+
+    Args:
+        request: Validated request body.
+    """
+    return {
+        'OddHome': request.odd_home,
+        'OddAway': request.odd_away,
+        'MaxHome': request.max_home,
+        'MaxDraw': request.max_draw,
+        'MaxAway': request.max_away,
+        'HandiSize': request.handi_size,
+    }
+
+
 @router.get(
     "/feature-importance",
+    response_model=FeatureImportanceResponse,
     summary="Feature importance of the production model",
     responses=example({
         "odd_home": 25.5, "odd_away": 9.4, "max_away": 27.6,
@@ -54,6 +81,7 @@ def get_feature_importance():
 
 @router.get(
     "/model-metrics",
+    response_model=ModelMetricsResponse,
     summary="Test metrics of the production model",
     responses=example({
         "model_name": "6-Feature (6 features)", "features_count": 6,
@@ -115,20 +143,16 @@ def predict_home_no_lose(request: OddsPredictionRequest):
     Predict the probability that the home team will not lose (win or draw)
     based on betting odds using the trained CatBoost model (6-feature model).
     Uses 5 odds and the Asian Handicap (HandiSize) provided by the user.
+    \f
+    Args:
+        request: Validated request body.
     """
-    odds = {
-        'OddHome': request.odd_home,
-        'OddAway': request.odd_away,
-        'MaxHome': request.max_home,
-        'MaxDraw': request.max_draw,
-        'MaxAway': request.max_away,
-        'HandiSize': request.handi_size,
-    }
-    return OddsPredictionResponse(**_predict_home_no_lose(odds))
+    return OddsPredictionResponse(**_predict_home_no_lose(to_model_features(request)))
 
 
 @router.get(
     "/data-stats",
+    response_model=DataStatsResponse,
     summary="Size of the data warehouse",
     responses=example({
         "total_matches": 8621, "total_leagues": 5,

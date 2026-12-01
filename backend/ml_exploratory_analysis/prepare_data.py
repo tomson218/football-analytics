@@ -10,14 +10,10 @@ import pandas as pd
 import os
 import sys
 
-# Add database/ directory to path to import db_config
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'database'))
-from db_config import get_db_config
-
-# Path to data/ folder
-script_dir = os.path.dirname(os.path.abspath(__file__))
-data_dir = os.path.join(script_dir, "data")
-os.makedirs(data_dir, exist_ok=True)
+# Add backend/ directory to path to import common/ and database/
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from common.constants import MATCHES_CSV_PATH, ML_DATA_DIR
+from database.db_config import get_db_config
 
 
 def load_matches_from_dw() -> pd.DataFrame:
@@ -29,26 +25,42 @@ def load_matches_from_dw() -> pd.DataFrame:
     MaxDraw, MaxAway, Over25, Under25, MaxOver25, MaxUnder25, HandiSize,
     HandiHome, HandiAway, C_LTH, C_LTA, C_VHD, C_VAD, C_HTB, C_PHB, MatchDate
     """
-    dw_config = get_db_config()
-    cnx = mysql.connector.connect(**dw_config)
-
-    query = "SELECT * FROM v_matches_ml"
-
-    df = pd.read_sql(query, cnx)
+    cnx = mysql.connector.connect(**get_db_config())
+    df = pd.read_sql("SELECT v.* FROM v_matches_ml AS v", cnx)
     cnx.close()
-
     return df
 
 
-if __name__ == "__main__":
-    print("Loading data from football_dw data warehouse...")
-    df = load_matches_from_dw()
+def print_overview(df):
+    """Print the size, columns and results distribution of the data.
+
+    Args:
+        df: Matches with the ML columns.
+    """
     print(f"Loaded {len(df)} matches.")
     print(f"Columns: {list(df.columns)}")
-    print(f"\nResult distribution (FTResult):")
+    print("\nResult distribution (FTResult):")
     print(df["FTResult"].value_counts())
 
-    # Export to CSV
-    csv_path = os.path.join(data_dir, "matches_cleaned.csv")
-    df.to_csv(csv_path, index=False)
-    print(f"\nData saved to {csv_path}")
+
+def save_matches(df):
+    """Save the matches to matches_cleaned.csv.
+
+    Args:
+        df: Matches with the ML columns.
+    """
+    os.makedirs(ML_DATA_DIR, exist_ok=True)
+    df.to_csv(MATCHES_CSV_PATH, index=False)
+    print(f"\nData saved to {MATCHES_CSV_PATH}")
+
+
+def main():
+    """Export the ML data from the warehouse to CSV."""
+    print("Loading data from football_dw data warehouse...")
+    df = load_matches_from_dw()
+    print_overview(df)
+    save_matches(df)
+
+
+if __name__ == "__main__":
+    main()

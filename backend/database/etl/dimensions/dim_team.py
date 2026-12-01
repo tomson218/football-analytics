@@ -1,63 +1,169 @@
 """
 dim_team.py — Load dim_team from raw_eloRatings + raw_Matches.
 """
+from functools import partial
 import pandas as pd
+from common.constants import CURRENT_RECORD, DEFAULT_COUNTRY, DIVISION_TO_COUNTRY
+
+INSERT_SQL = f"""
+            INSERT INTO dim_team (name, country_code, country_name, record_type, valid_from)
+            VALUES (%s, %s, %s, '{CURRENT_RECORD}', CURDATE())
+            ON DUPLICATE KEY UPDATE team_id = LAST_INSERT_ID(team_id)
+        """
+UPDATE_ELO_SQL = """
+            UPDATE dim_team AS t SET t.current_elo = %s WHERE t.team_id = %s
+        """
 
 
-def load_dim_team(cnx, cursor, df_elo, df_matches, division_to_country, get_or_create_country):
-    """STEP 7: Load dim_team from raw_eloRatings + raw_Matches."""
-    print('7. Loading dim_team...')
+def has_club(row):
+    """Tell whether an Elo row has a club name.
 
-    team_id_cache = {}
-    def get_or_create_team(team_name, country_code):
-        key = (team_name, country_code)
-        if key in team_id_cache:
-            return team_id_cache[key]
-        country_key = get_or_create_country(country_code)
-        cursor.execute("""
-            INSERT INTO dim_team (name, country_key, country_code, country_name, record_type, valid_from)
-            VALUES (%s, %s, %s, %s, 'current', CURDATE())
-            ON DUPLICATE KEY UPDATE team_key = LAST_INSERT_ID(team_key)
-        """, (team_name, country_key, country_code, country_code))
-        team_key = cursor.lastrowid
-        team_id_cache[key] = team_key
-        return team_key
+    Args:
+        row: Row of the Elo ratings.
+    """
+    return pd.notna(row['club'])
 
-    # Register teams from Elo
-    if 'club' in df_elo.columns and 'country' in df_elo.columns:
-        for _, row in df_elo.iterrows():
-            if pd.notna(row['club']) and pd.notna(row['country']):
-                get_or_create_team(row['club'], row['country'])
 
-    # Register teams from matches
+def has_country(row):
+    """Tell whether an Elo row has a country.
+
+    Args:
+        row: Row of the Elo ratings.
+    """
+    return pd.notna(row['country'])
+
+
+def has_elo(row):
+    """Tell whether an Elo row has a rating.
+
+    Args:
+        row: Row of the Elo ratings.
+    """
+    return pd.notna(row['elo'])
+
+
+def is_team(row):
+    """Tell whether an Elo row identifies a team (club and country).
+
+    Args:
+        row: Row of the Elo ratings.
+    """
+    return has_club(row) and has_country(row)
+
+
+def is_rated_team(row):
+    """Tell whether an Elo row identifies a team and has a rating.
+
+    Args:
+        row: Row of the Elo ratings.
+    """
+    return is_team(row) and has_elo(row)
+
+
+def insert_team(cursor, team_name, country_code):
+    """Insert a team and return its id (also when it already exists).
+
+    Args:
+        cursor: MySQL cursor.
+        team_name: Name of the team.
+        country_code: Three-letter country code.
+    """
+    cursor.execute(INSERT_SQL, (team_name, country_code, country_code))
+    return cursor.lastrowid
+
+
+def register_team(cursor, team_ids, team_name, country_code):
+    """Insert a team on its first use and remember its id.
+
+    Args:
+        cursor: MySQL cursor.
+        team_ids: Map of (team name, country code) to team ids.
+        team_name: Name of the team.
+        country_code: Three-letter country code.
+    """
+    team = (team_name, country_code)
+    if team in team_ids:
+        return
+    team_ids[team] = insert_team(cursor, team_name, country_code)
+
+
+def register_elo_teams(df_elo, register):
+    """Register every team found in the Elo ratings.
+
+    Args:
+        df_elo: Elo ratings.
+        register: Function that registers a team by name and country code.
+    """
+    for _, row in df_elo.iterrows():
+        if is_team(row):
+            register(row['club'], row['country'])
+
+
+def register_match_teams(df_matches, register):
+    """Register the home and away team of every match.
+
+    Args:
+        df_matches: Matches.
+        register: Function that registers a team by name and country code.
+    """
     for _, row in df_matches.iterrows():
-        div = row['Division']
-        country_code = division_to_country.get(div, 'GER')
-        if pd.notna(row['HomeTeam']):
-            get_or_create_team(row['HomeTeam'], country_code)
-        if pd.notna(row['AwayTeam']):
-            get_or_create_team(row['AwayTeam'], country_code)
+        country_code = DIVISION_TO_COUNTRY.get(row['Division'], DEFAULT_COUNTRY)
+        for team_name in (row['HomeTeam'], row['AwayTeam']):
+            if pd.notna(team_name):
+                register(team_name, country_code)
 
+
+def latest_elo_rows(df_elo):
+    """Return the most recent Elo row of each club.
+
+    Args:
+        df_elo: Elo ratings.
+    """
+    return df_elo.sort_values('date').drop_duplicates(subset=['club', 'country'], keep='last')
+
+
+def latest_elo_by_team_id(df_elo, team_ids):
+    """Map each registered team's id to its latest Elo rating.
+
+    Args:
+        df_elo: Elo ratings.
+        team_ids: Map of (team name, country code) to team ids.
+    """
+    return {
+        team_ids[(row['club'], row['country'])]: float(row['elo'])
+        for _, row in latest_elo_rows(df_elo).iterrows()
+        if is_rated_team(row)
+    }
+
+
+def update_current_elo(cursor, elo_by_id):
+    """Save the latest Elo rating of each team.
+
+    Args:
+        cursor: MySQL cursor.
+        elo_by_id: Map of team ids to Elo ratings.
+    """
+    for team_id, elo in elo_by_id.items():
+        cursor.execute(UPDATE_ELO_SQL, (elo, team_id))
+
+
+def load_dim_team(cnx, cursor, df_elo, df_matches):
+    """STEP 7: Load dim_team from raw_eloRatings + raw_Matches.
+
+    Args:
+        cnx: Open MySQL connection, used to commit.
+        cursor: MySQL cursor.
+        df_elo: Elo ratings.
+        df_matches: Matches.
+    """
+    print('7. Loading dim_team...')
+    team_ids = {}
+    register = partial(register_team, cursor, team_ids)
+    register_elo_teams(df_elo, register)
+    register_match_teams(df_matches, register)
     cnx.commit()
 
-    # Get latest Elo for each team
-    elo_map = {}
-    if 'club' in df_elo.columns and 'country' in df_elo.columns:
-        df_elo_sorted = df_elo.sort_values('date')
-        last_elo = df_elo_sorted.drop_duplicates(subset=['club', 'country'], keep='last')
-        for _, row in last_elo.iterrows():
-            club_name = row['club']
-            country_name = row['country']
-            if pd.notna(club_name) and pd.notna(country_name) and pd.notna(row['elo']):
-                key = (club_name, country_name)
-                if key in team_id_cache:
-                    elo_map[team_id_cache[key]] = float(row['elo'])
-
-    # Update Elo in dim_team
-    for team_key, elo_score in elo_map.items():
-        cursor.execute("""
-            UPDATE dim_team SET current_elo = %s WHERE team_key = %s
-        """, (elo_score, team_key))
+    update_current_elo(cursor, latest_elo_by_team_id(df_elo, team_ids))
     cnx.commit()
-    print(f'   Loaded {len(team_id_cache)} teams.')
-    return team_id_cache
+    print(f'   Loaded {len(team_ids)} teams.')
+    return team_ids

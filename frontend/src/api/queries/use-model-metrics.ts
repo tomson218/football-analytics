@@ -1,15 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api';
-import type { ModelMetrics } from '@/types/model-metrics';
+import { zModelMetricsResponse } from '@/api/generated/zod.gen';
 
-export async function fetchModelMetrics(): Promise<ModelMetrics> {
-	const response = await api.get<ModelMetrics>('/predict/model-metrics');
-	return response.data;
+async function fetchModelMetrics() {
+  const { data } = await api.get('/predict/model-metrics');
+  return zModelMetricsResponse.parse(data);
 }
 
 export function useModelMetrics() {
-	return useQuery<ModelMetrics, Error>({
-		queryKey: ['model-metrics'],
-		queryFn: fetchModelMetrics,
-	});
+  return useQuery({ queryKey: ['model-metrics'], queryFn: fetchModelMetrics });
 }

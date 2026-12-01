@@ -9,6 +9,9 @@ def calculate_values(df: pd.DataFrame) -> pd.DataFrame:
     """
     Calculates descriptive statistics for all numeric columns:
     min, max, mean, std, median, Q1, Q3, quantiles 0.1 and 0.9.
+
+    Args:
+        df: DataFrame with numeric columns.
     """
     numeric_cols = df.select_dtypes(include='number').columns
 

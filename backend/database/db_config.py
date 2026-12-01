@@ -3,6 +3,7 @@ db_config.py — Database configuration loader from .env file.
 """
 import os
 from dotenv import load_dotenv
+from common.constants import DB_NAME
 
 # Load .env from project root (two levels up from backend/database/)
 env_path = os.path.join(os.path.dirname(__file__), '..', '..', '.env')
@@ -16,7 +17,7 @@ def get_db_config():
         "port": int(os.getenv("YOUR_PORT", "3306")),
         "user": os.getenv("YOUR_USER", "root"),
         "password": os.getenv("YOUR_PASSWORD", ""),
-        "database": os.getenv("YOUR_DB_NAME", "football_dw"),
+        "database": os.getenv("YOUR_DB_NAME", DB_NAME),
     }
 
 

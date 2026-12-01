@@ -45,8 +45,8 @@ backend/csv/raw/*.csv
 *.xlsx
 *.png
 *.pdf
-!docs/images/*.png
+!docs/images/**/*.png
 
-# CatBoost training logs are kept (see docs/images/training_curves.png); skip its scratch files
+# CatBoost training logs are kept (see docs/images/ml/training_curves.png); skip its scratch files
 !catboost_info/
 **/catboost_info/tmp/

@@ -1,15 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api';
-import type { FeatureImportance } from '@/types/feature-importance';
+import { zFeatureImportanceResponse } from '@/api/generated/zod.gen';
 
-export async function fetchFeatureImportance(): Promise<FeatureImportance> {
-	const response = await api.get<FeatureImportance>('/predict/feature-importance');
-	return response.data;
+async function fetchFeatureImportance() {
+  const { data } = await api.get('/predict/feature-importance');
+  return zFeatureImportanceResponse.parse(data);
 }
 
 export function useFeatureImportance() {
-	return useQuery<FeatureImportance, Error>({
-		queryKey: ['feature-importance'],
-		queryFn: fetchFeatureImportance,
-	});
+  return useQuery({ queryKey: ['feature-importance'], queryFn: fetchFeatureImportance });
 }

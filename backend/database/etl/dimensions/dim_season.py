@@ -1,54 +1,95 @@
 """
 dim_season.py — Load dim_season and generate season mappings.
 """
-import pandas as pd
-from datetime import date, timedelta
+from datetime import date
+from id_map import fetch_id_map
+from match_dates import each_day, match_date_range
+
+INSERT_SQL = """
+            INSERT INTO dim_season (season_name, start_year, end_year, start_date, end_date)
+            VALUES (%s, %s, %s, %s, %s)
+        """
+
+
+def first_season_year(first_date):
+    """Return the start year of the season of the first match. A match played by June belongs to the season started a year earlier.
+
+    Args:
+        first_date: Date of the first match.
+    """
+    return first_date.year - 1 if first_date.month <= 6 else first_date.year
+
+
+def build_season(year):
+    """Return the name, years and dates of the season starting in the given year.
+
+    Args:
+        year: Start year of the season.
+    """
+    season_name = f"{year}/{str(year + 1)[-2:]}"
+    return season_name, year, year + 1, date(year, 8, 1), date(year + 1, 6, 30)
+
+
+def generate_seasons(first_date, last_date):
+    """Return all seasons between two match dates.
+
+    Args:
+        first_date: Date of the first match.
+        last_date: Date of the last match.
+    """
+    return [build_season(year) for year in range(first_season_year(first_date), last_date.year + 1)]
+
+
+def insert_season(cursor, season):
+    """Insert one season.
+
+    Args:
+        cursor: MySQL cursor.
+        season: Season name, start year, end year, start date and end date.
+    """
+    season_name, start_year, end_year, start_date, end_date = season
+    cursor.execute(INSERT_SQL, (
+        season_name, start_year, end_year, start_date.strftime('%Y-%m-%d'), end_date.strftime('%Y-%m-%d')
+    ))
+
+
+def insert_seasons(cnx, cursor, seasons):
+    """Insert all seasons and commit.
+
+    Args:
+        cnx: Open MySQL connection, used to commit.
+        cursor: MySQL cursor.
+        seasons: Seasons returned by generate_seasons.
+    """
+    for season in seasons:
+        insert_season(cursor, season)
+    cnx.commit()
+
+
+def map_dates_to_seasons(seasons):
+    """Map every date of every season to its season name.
+
+    Args:
+        seasons: Seasons returned by generate_seasons.
+    """
+    return {
+        day: season_name
+        for season_name, _, _, start_date, end_date in seasons
+        for day in each_day(start_date, end_date)
+    }
 
 
 def load_dim_season(cnx, cursor, df_matches):
-    """STEP 8: Load dim_season."""
+    """STEP 8: Load dim_season.
+
+    Args:
+        cnx: Open MySQL connection, used to commit.
+        cursor: MySQL cursor.
+        df_matches: Matches.
+    """
     print('8. Loading dim_season...')
-
-    match_dates = pd.to_datetime(df_matches['MatchDate'], errors='coerce').dropna()
-    min_date = match_dates.min().date()
-    max_date = match_dates.max().date()
-
-    def generate_seasons(min_d, max_d):
-        seasons = []
-        start_year = min_d.year
-        if min_d.month <= 6:
-            start_year = min_d.year - 1
-        end_year_limit = max_d.year
-        year = start_year
-        while year <= end_year_limit:
-            season_name = f"{year}/{str(year + 1)[-2:]}"
-            season_start = date(year, 8, 1)
-            season_end = date(year + 1, 6, 30)
-            seasons.append((season_name, year, year + 1, season_start, season_end))
-            year += 1
-        return seasons
-
-    seasons = generate_seasons(min_date, max_date)
-    for season_name, start_year, end_year, start_date, end_date in seasons:
-        cursor.execute("""
-            INSERT INTO dim_season (season_name, start_year, end_year, start_date, end_date)
-            VALUES (%s, %s, %s, %s, %s)
-        """, (season_name, start_year, end_year, start_date.strftime('%Y-%m-%d'), end_date.strftime('%Y-%m-%d')))
-    cnx.commit()
+    seasons = generate_seasons(*match_date_range(df_matches))
+    insert_seasons(cnx, cursor, seasons)
     print(f'   Loaded {len(seasons)} seasons.')
-
-    season_name_to_key = {}
-    cursor.execute("SELECT season_key, season_name FROM dim_season")
-    for sk, sn in cursor.fetchall():
-        season_name_to_key[sn] = sk
-
-    # Build map: date -> season_name
-    date_to_season = {}
-    for season_name, start_year, end_year, start_date, end_date in seasons:
-        current = start_date
-        while current <= end_date:
-            if current not in date_to_season:
-                date_to_season[current] = season_name
-            current += timedelta(days=1)
-
-    return seasons, season_name_to_key, date_to_season
+    season_name_to_id = fetch_id_map(cursor, "SELECT s.season_id, s.season_name FROM dim_season AS s")
+    return season_name_to_id, map_dates_to_seasons(seasons)
