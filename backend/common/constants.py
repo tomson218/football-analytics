@@ -2,6 +2,7 @@
 common/constants.py — Central repository for ETL, ML and statistical analysis constants.
 """
 import os
+from typing import NamedTuple
 
 # ---------------------------------------------------------------------------
 # Paths and database
@@ -207,16 +208,28 @@ RAW_MATCHES_COLUMNS = [
 # ---------------------------------------------------------------------------
 LEAGUE_COLORS = ['#9467bd', '#1f77b4', '#2ca02c', '#d62728', '#ff7f0e']
 
-# Card colors: (fill, edge)
-YELLOW_CARD = ('#ffcc00', '#cc9900')
-RED_CARD = ('#ff3333', '#cc0000')
 
-# Data column, bar label and colors
+class CardColors(NamedTuple):
+    """Colors of a card type in the charts."""
+    fill: str
+    edge: str
+
+
+class CardBar(NamedTuple):
+    """One bar of the cards chart."""
+    column: str
+    label: str
+    colors: CardColors
+
+
+YELLOW_CARD = CardColors(fill='#ffcc00', edge='#cc9900')
+RED_CARD = CardColors(fill='#ff3333', edge='#cc0000')
+
 CARD_BARS = [
-    ('HomeYellow', 'Yellow (home)', YELLOW_CARD),
-    ('AwayYellow', 'Yellow (away)', YELLOW_CARD),
-    ('HomeRed', 'Red (home)', RED_CARD),
-    ('AwayRed', 'Red (away)', RED_CARD),
+    CardBar('HomeYellow', 'Yellow (home)', YELLOW_CARD),
+    CardBar('AwayYellow', 'Yellow (away)', YELLOW_CARD),
+    CardBar('HomeRed', 'Red (home)', RED_CARD),
+    CardBar('AwayRed', 'Red (away)', RED_CARD),
 ]
 
 CLUB_COLORS = {

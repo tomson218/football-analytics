@@ -13,7 +13,7 @@ def average_cards(df):
     Args:
         df: Matches.
     """
-    return [df[column].mean().round(2) for column, _, _ in CARD_BARS]
+    return [df[bar.column].mean().round(2) for bar in CARD_BARS]
 
 
 def label_bar(bar, value):
@@ -40,9 +40,9 @@ def draw_bars(values):
     """
     plt.figure(figsize=(10, 6))
     return plt.bar(
-        [label for _, label, _ in CARD_BARS], values,
-        color=[fill for _, _, (fill, _) in CARD_BARS],
-        edgecolor=[edge for _, _, (_, edge) in CARD_BARS],
+        [bar.label for bar in CARD_BARS], values,
+        color=[bar.colors.fill for bar in CARD_BARS],
+        edgecolor=[bar.colors.edge for bar in CARD_BARS],
         linewidth=1.5,
         width=0.6
     )
@@ -79,8 +79,7 @@ def legend_patch(colors, label):
         colors: Fill and edge color.
         label: Label text.
     """
-    fill, edge = colors
-    return Patch(facecolor=fill, edgecolor=edge, label=label)
+    return Patch(facecolor=colors.fill, edgecolor=colors.edge, label=label)
 
 
 def add_legend():
