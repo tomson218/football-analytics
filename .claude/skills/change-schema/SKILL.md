@@ -20,7 +20,7 @@ description: Add, rename or change a table column, key, CHECK constraint or allo
 4. **Views**: update the views that read the column. Do not change the `ORDER BY` of `v_matches_ml`.
 5. **Queries**: update `backend/database/sample_dw_queries.sql`.
 6. **README**: add the migration to "Upgrading an existing database".
-7. Regenerate the code docs: `python -m common.export_code_docs` from `backend`.
+7. Check the docstrings: `ruff check backend` and `mkdocs build --strict` from the repository root.
 
 ## Testing
 

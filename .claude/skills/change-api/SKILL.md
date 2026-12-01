@@ -17,7 +17,6 @@ The Pydantic models are the only source of API types. Never write API types or s
    ```bash
    cd backend
    python -m api.export_docs
-   python -m common.export_code_docs
    cd ../frontend
    pnpm generate
    ```

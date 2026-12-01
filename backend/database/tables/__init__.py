@@ -1,5 +1,5 @@
 """
-tables/__init__.py — Collects all data warehouse table definitions.
+tables — Collects all data warehouse table definitions.
 
 Organised by table type:
 1. Raw staging tables (raw/)

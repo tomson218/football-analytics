@@ -1,3 +1,3 @@
 """
-statistical_analysis/__init__.py — Statistics and charts for the data warehouse.
+statistical_analysis — Statistics and charts for the data warehouse.
 """

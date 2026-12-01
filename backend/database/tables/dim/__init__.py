@@ -1,5 +1,5 @@
 """
-tables/dim/__init__.py — Re-exports dimension table definitions.
+tables/dim — Re-exports dimension table definitions.
 """
 from .dim_country import SQL as dim_country_sql
 from .dim_division import SQL as dim_division_sql

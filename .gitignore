@@ -41,6 +41,9 @@ backend/csv/raw/*.csv
 # Logs
 *.log
 
+# Documentation site built by MkDocs
+/site/
+
 # Generated reports
 *.xlsx
 *.png

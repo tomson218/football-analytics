@@ -1,5 +1,5 @@
 """
-views/__init__.py — Collects all SQL view definitions for the data warehouse.
+views — Collects all SQL view definitions for the data warehouse.
 
 Each view in a separate file. Views are created after tables,
 so they must be executed after TABLES.

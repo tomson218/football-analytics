@@ -1,5 +1,5 @@
 """
-tables/fact/__init__.py — Re-exports fact table definitions.
+tables/fact — Re-exports fact table definitions.
 """
 from .fact_matches import SQL as fact_matches_sql
 

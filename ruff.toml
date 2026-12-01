@@ -1,0 +1,6 @@
+# Only the docstring rules the documentation relies on
+[lint]
+select = ["D103", "D417"]
+
+[lint.pydocstyle]
+convention = "google"

@@ -27,7 +27,12 @@ The web app sends bookmaker odds and the Asian Handicap to the API, which return
 
 The API is documented in [docs/API.md](docs/API.md), covering its endpoints, request and response fields, and Python functions. With the API running, interactive Swagger docs are at `http://localhost:8080/docs`; a standalone copy is in [docs/api/index.html](docs/api/index.html).
 
-The Python code is documented in [docs/python/](docs/python/README.md): every function with its description and parameters.
+The Python code is documented with [MkDocs](https://www.mkdocs.org/) and [mkdocstrings](https://mkdocstrings.github.io/): every function with its description, parameters and source code. To read it, run from the repository root:
+
+```bash
+pip install -r requirements-docs.txt
+mkdocs serve    # opens at http://127.0.0.1:8000
+```
 
 ## Dataset
 
@@ -64,13 +69,14 @@ CHECK constraints limit columns such as `ft_result` (`H`, `D`, `A`), `country_co
 
 #### Upgrading an existing database
 
-Databases created before the `*_key` columns were renamed to `*_id`, the CHECK constraints were added and the schema became a star need these commands once, from `backend`. Run them before the ETL:
+Databases created before the `*_key` columns were renamed to `*_id`, the CHECK constraints were added, the schema became a star and the text columns were shortened need these commands once, from `backend`. Run them before the ETL:
 
 ```bash
 python -m database.migrations.rename_keys_to_ids
 python -m database.migrations.to_star_schema
 python database/main_dw_db.py                       # recreates the views
 python -m database.migrations.add_checks
+python -m database.migrations.shrink_text_columns
 ```
 
 ## Statistical analysis

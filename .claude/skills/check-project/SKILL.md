@@ -12,9 +12,17 @@ There are no automated tests, so these checks are the minimum. Run the ones for 
 From `backend/`:
 
 ```bash
-python -m common.export_code_docs    # fails if a function or parameter is undocumented
 python -m api.export_docs
 ```
+
+From the repository root (needs `pip install -r requirements-docs.txt`):
+
+```bash
+ruff check backend       # missing descriptions of functions and parameters
+mkdocs build --strict    # builds the documentation site in site/
+```
+
+`ruff` does not notice a function without any `Args:` section: check new functions yourself.
 
 Then run the changed code. Do not run the ETL, training or migrations only to check a change: they overwrite data. Ask first.
 
@@ -31,7 +39,7 @@ pnpm build
 
 ## Generated files
 
-`git status` must not show unexpected changes in `docs/api/`, `docs/python/` or `frontend/src/api/generated/`. A change there means a model, function or docstring changed: keep it with the change that caused it.
+`git status` must not show unexpected changes in `docs/api/` or `frontend/src/api/generated/`. A change there means a model, function or docstring changed: keep it with the change that caused it.
 
 ## Report
 

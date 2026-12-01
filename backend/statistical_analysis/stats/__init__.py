@@ -1,5 +1,5 @@
 """
-stats/__init__.py — Re-exports all statistical functions.
+stats — Re-exports all statistical functions.
 """
 from .descriptive_values import calculate_values
 from .pearson_corr import pearson_correlation

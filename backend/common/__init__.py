@@ -1,3 +1,3 @@
 """
-common/__init__.py — Package init for shared constants.
+common — Package init for shared constants.
 """
