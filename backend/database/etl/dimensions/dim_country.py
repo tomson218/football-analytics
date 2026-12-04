@@ -1,35 +1,32 @@
 """
 dim_country.py — Load dim_country from raw_eloRatings + league mapping.
 """
-import pandas as pd
+from common.constants import DIVISION_TO_COUNTRY
+from id_map import fetch_id_map
+
+INSERT_SQL = "INSERT INTO dim_country (country_code, name) VALUES (%s, %s)"
 
 
-def load_dim_country(cnx, cursor, df_elo, division_to_country):
-    """STEP 5: Load dim_country from raw_eloRatings + league mapping."""
+def list_countries(elo_ratings):
+    """Return the distinct country codes of the Elo ratings and the leagues.
+
+    Args:
+        elo_ratings: Elo ratings.
+    """
+    return list(dict.fromkeys([*elo_ratings['country'].dropna(), *DIVISION_TO_COUNTRY.values()]))
+
+
+def load_dim_country(connection, cursor, elo_ratings):
+    """STEP 5: Load dim_country from raw_eloRatings + league mapping.
+
+    Args:
+        connection: Open MySQL connection, used to commit.
+        cursor: MySQL cursor.
+        elo_ratings: Elo ratings.
+    """
     print('5. Loading dim_country...')
-
-    country_id_cache = {}
-    def get_or_create_country(country_code):
-        if country_code in country_id_cache:
-            return country_id_cache[country_code]
-        cursor.execute("""
-            INSERT INTO dim_country (country_code, name) VALUES (%s, %s)
-            ON DUPLICATE KEY UPDATE country_key = LAST_INSERT_ID(country_key)
-        """, (country_code, country_code))
-        country_key = cursor.lastrowid
-        country_id_cache[country_code] = country_key
-        return country_key
-
-    # Countries from Elo
-    if 'country' in df_elo.columns:
-        unique_countries = df_elo['country'].dropna().unique()
-        for country in unique_countries:
-            get_or_create_country(country)
-
-    # Countries from league mapping
-    for country_code in division_to_country.values():
-        get_or_create_country(country_code)
-
-    cnx.commit()
-    print(f'   Loaded {len(country_id_cache)} countries.')
-    return country_id_cache
+    countries = list_countries(elo_ratings)
+    cursor.executemany(INSERT_SQL, [(country_code, country_code) for country_code in countries])
+    connection.commit()
+    print(f'   Loaded {len(countries)} countries.')
+    return fetch_id_map(cursor, "SELECT c.country_id, c.country_code FROM dim_country AS c")

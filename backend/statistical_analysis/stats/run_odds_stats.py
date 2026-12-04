@@ -1,27 +1,37 @@
 """
 run_odds_stats.py — Entry point for odds statistics.
 """
-from ..data_loaders import load_matches_df
+from ..data_loaders import load_matches_with_log
 from .odds_distribution import odds_distribution
 from .implied_probability import odds_implied_probability
 
 
-def run_odds_stats():
-    """Loads data from DB and prints odds statistics."""
-    print("Loading data from MySQL database...")
-    df = load_matches_df()
-    print(f"Loaded {len(df)} matches.\n")
+def print_odds_distribution(matches):
+    """Print the distribution of the bookmaker odds.
 
-    dist = odds_distribution(df)
+    Args:
+        matches: Matches.
+    """
     print("=== ODDS DISTRIBUTION ===")
-    print(dist.round(4))
+    print(odds_distribution(matches).round(4))
     print()
 
-    implied = odds_implied_probability(df)
-    print("=== IMPLIED PROBABILITY ===")
-    print(implied.round(4))
 
-    return dist, implied
+def print_implied_probability(matches):
+    """Print the mean implied probabilities and the bookmaker margin.
+
+    Args:
+        matches: Matches.
+    """
+    print("=== IMPLIED PROBABILITY ===")
+    print(odds_implied_probability(matches).round(4))
+
+
+def run_odds_stats():
+    """Loads data from DB and prints odds statistics."""
+    matches = load_matches_with_log()
+    print_odds_distribution(matches)
+    print_implied_probability(matches)
 
 
 if __name__ == '__main__':

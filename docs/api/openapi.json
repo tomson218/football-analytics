@@ -19,7 +19,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {},
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureImportanceResponse"
+                },
                 "example": {
                   "odd_home": 25.5,
                   "odd_away": 9.4,
@@ -50,7 +52,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {},
+                "schema": {
+                  "$ref": "#/components/schemas/ModelMetricsResponse"
+                },
                 "example": {
                   "model_name": "6-Feature (6 features)",
                   "features_count": 6,
@@ -194,7 +198,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {},
+                "schema": {
+                  "$ref": "#/components/schemas/DataStatsResponse"
+                },
                 "example": {
                   "total_matches": 8621,
                   "total_leagues": 5,
@@ -213,6 +219,108 @@
   },
   "components": {
     "schemas": {
+      "DataStatsResponse": {
+        "properties": {
+          "total_matches": {
+            "type": "integer",
+            "title": "Total Matches"
+          },
+          "total_leagues": {
+            "type": "integer",
+            "title": "Total Leagues"
+          },
+          "season_start": {
+            "type": "string",
+            "title": "Season Start"
+          },
+          "season_end": {
+            "type": "string",
+            "title": "Season End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_matches",
+          "total_leagues",
+          "season_start",
+          "season_end"
+        ],
+        "title": "DataStatsResponse",
+        "description": "Size of the data warehouse."
+      },
+      "FeatureImportanceResponse": {
+        "properties": {
+          "odd_home": {
+            "type": "number",
+            "title": "Odd Home"
+          },
+          "odd_away": {
+            "type": "number",
+            "title": "Odd Away"
+          },
+          "max_home": {
+            "type": "number",
+            "title": "Max Home"
+          },
+          "max_draw": {
+            "type": "number",
+            "title": "Max Draw"
+          },
+          "max_away": {
+            "type": "number",
+            "title": "Max Away"
+          },
+          "handi_size": {
+            "type": "number",
+            "title": "Handi Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "odd_home",
+          "odd_away",
+          "max_home",
+          "max_draw",
+          "max_away",
+          "handi_size"
+        ],
+        "title": "FeatureImportanceResponse",
+        "description": "Importance of each feature of the production model, in percent."
+      },
+      "ModelMetricsResponse": {
+        "properties": {
+          "model_name": {
+            "type": "string",
+            "title": "Model Name"
+          },
+          "features_count": {
+            "type": "integer",
+            "title": "Features Count"
+          },
+          "test_auc": {
+            "type": "number",
+            "title": "Test Auc"
+          },
+          "test_accuracy": {
+            "type": "number",
+            "title": "Test Accuracy"
+          },
+          "test_f1": {
+            "type": "number",
+            "title": "Test F1"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model_name",
+          "features_count",
+          "test_auc",
+          "test_accuracy",
+          "test_f1"
+        ],
+        "title": "ModelMetricsResponse",
+        "description": "Test metrics of the production model."
+      },
       "OddsPredictionRequest": {
         "properties": {
           "odd_home": {
@@ -299,14 +407,7 @@
             ]
           },
           "is_value_bet": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "boolean",
             "title": "Is Value Bet",
             "description": "True when the model probability is higher than the implied probability.",
             "examples": [
@@ -317,7 +418,8 @@
         "type": "object",
         "required": [
           "probability",
-          "implied_probability"
+          "implied_probability",
+          "is_value_bet"
         ],
         "title": "OddsPredictionResponse",
         "description": "Response from HomeNoLose prediction."

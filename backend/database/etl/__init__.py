@@ -1,5 +1,5 @@
 """
-etl/__init__.py — ETL module for football_dw data warehouse.
+etl — ETL module for football_dw data warehouse.
 
 Contains subfolders (one file per function):
 - extract/ — Extract raw data from CSV to raw_* tables.

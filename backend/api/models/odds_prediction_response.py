@@ -1,4 +1,3 @@
-from typing import Optional
 from pydantic import BaseModel, Field
 
 
@@ -14,8 +13,8 @@ class OddsPredictionResponse(BaseModel):
         description="Probability implied by the average home odds: 1 / odd_home.",
         examples=[0.5405],
     )
-    is_value_bet: Optional[bool] = Field(
-        None,
+    is_value_bet: bool = Field(
+        ...,
         description="True when the model probability is higher than the implied probability.",
         examples=[True],
     )

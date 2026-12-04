@@ -2,23 +2,56 @@
 load_fact_matches.py — Load fact_matches from cleaned data.
 """
 import pandas as pd
-
-from common.constants import DIVISION_TO_COUNTRY, BATCH_SIZE
-
-
-def safe_float(val):
-    return None if pd.isna(val) else float(val)
+from batching import in_batches
+from common.constants import DEFAULT_COUNTRY, DIVISION_TO_COUNTRY, BATCH_SIZE
 
 
-def safe_int(val):
-    return 0 if pd.isna(val) else int(val)
+def safe_float(value):
+    """Convert a value to float; a missing value becomes None.
+
+    Args:
+        value: Value to convert.
+    """
+    return None if pd.isna(value) else float(value)
 
 
-def safe_str(val):
-    return None if pd.isna(val) else str(val)
+def safe_int(value):
+    """Convert a value to int; a missing value becomes 0.
+
+    Args:
+        value: Value to convert.
+    """
+    return 0 if pd.isna(value) else int(value)
 
 
-KEY_COLUMNS = ['date_key', 'home_team_key', 'away_team_key', 'division_key', 'season_key']
+def safe_str(value):
+    """Convert a value to str; a missing value becomes None.
+
+    Args:
+        value: Value to convert.
+    """
+    return None if pd.isna(value) else str(value)
+
+
+def is_present(value):
+    """Tell whether a value is not None.
+
+    Args:
+        value: Value to check.
+    """
+    return value is not None
+
+
+def has_all_ids(dimension_ids):
+    """Tell whether every dimension id was found.
+
+    Args:
+        dimension_ids: Dimension ids of a match.
+    """
+    return all(is_present(row_id) for row_id in dimension_ids)
+
+
+ID_COLUMNS = ['date_id', 'home_team_id', 'away_team_id', 'division_id', 'season_id', 'country_id']
 
 # fact_matches column -> (cleaned DataFrame column, converter)
 MEASURES = {
@@ -67,54 +100,146 @@ MEASURES = {
     'c_phb': ('C_PHB', safe_float),
 }
 
-COLUMNS = KEY_COLUMNS + list(MEASURES)
+COLUMNS = ID_COLUMNS + list(MEASURES)
 INSERT_SQL = (
     f"INSERT INTO fact_matches ({', '.join(COLUMNS)}) "
     f"VALUES ({', '.join(['%s'] * len(COLUMNS))})"
 )
 
 
-def build_fact_record(row, dimension_maps):
-    """Return the fact_matches record for a match, or None if a dimension key is missing."""
-    div = row['Division']
-    country_code = DIVISION_TO_COUNTRY.get(div, 'GER')
-    team_keys = dimension_maps['team_id_cache']
+def lookup_country_code(match):
+    """Return the code of the country where the match was played.
 
-    division_key = dimension_maps['division_code_to_key'].get(div)
-    home_team_key = team_keys.get((row['HomeTeam'], country_code))
-    away_team_key = team_keys.get((row['AwayTeam'], country_code))
+    Args:
+        match: Row of the matches.
+    """
+    return DIVISION_TO_COUNTRY.get(match['Division'], DEFAULT_COUNTRY)
 
-    match_date = pd.to_datetime(row.get('MatchDate'), errors='coerce')
-    if pd.isna(match_date):
-        return None
-    match_date = match_date.date()
 
-    date_key = dimension_maps['date_to_key'].get(match_date)
+def lookup_team_id(match, team_column, team_ids):
+    """Return the id of the home or away team of a match, or None.
+
+    Args:
+        match: Row of the matches.
+        team_column: Column with the team name: 'HomeTeam' or 'AwayTeam'.
+        team_ids: Map of (team name, country code) to team ids.
+    """
+    return team_ids.get((match[team_column], lookup_country_code(match)))
+
+
+def lookup_season_id(match_date, dimension_maps):
+    """Return the id of the season a date belongs to, or None.
+
+    Args:
+        match_date: Date of the match.
+        dimension_maps: Id maps returned by load_dimensions.
+    """
     season_name = dimension_maps['date_to_season'].get(match_date)
-    season_key = dimension_maps['season_name_to_key'].get(season_name) if season_name else None
-
-    keys = (date_key, home_team_key, away_team_key, division_key, season_key)
-    if any(key is None for key in keys):
-        return None
-
-    return keys + tuple(convert(row.get(col)) for col, convert in MEASURES.values())
+    return dimension_maps['season_name_to_id'].get(season_name)
 
 
-def load_fact_matches(cnx, cursor, df_matches, dimension_maps):
-    """STEP 10: Load fact_matches from cleaned data."""
-    print('10. Loading fact_matches...')
+def lookup_ids(match, match_date, dimension_maps):
+    """Return the dimension ids in ID_COLUMNS order; an id that is not found is None.
 
+    Args:
+        match: Row of the matches.
+        match_date: Date of the match.
+        dimension_maps: Id maps returned by load_dimensions.
+    """
+    team_ids = dimension_maps['team_to_id']
+    return (
+        dimension_maps['date_to_id'].get(match_date),
+        lookup_team_id(match, 'HomeTeam', team_ids),
+        lookup_team_id(match, 'AwayTeam', team_ids),
+        dimension_maps['division_code_to_id'].get(match['Division']),
+        lookup_season_id(match_date, dimension_maps),
+        dimension_maps['country_code_to_id'].get(lookup_country_code(match)),
+    )
+
+
+def parse_match_date(match):
+    """Return the match date, or None if it is missing or malformed.
+
+    Args:
+        match: Row of the matches.
+    """
+    match_date = pd.to_datetime(match.get('MatchDate'), errors='coerce')
+    return match_date.date() if pd.notna(match_date) else None
+
+
+def convert_measures(match):
+    """Return the measures of a match in the column order of fact_matches.
+
+    Args:
+        match: Row of the matches.
+    """
+    return tuple(convert(match.get(column)) for column, convert in MEASURES.values())
+
+
+def build_fact_record(match, dimension_maps):
+    """Return the fact_matches record for a match, or None if a dimension id is missing.
+
+    Args:
+        match: Row of the matches.
+        dimension_maps: Id maps returned by load_dimensions.
+    """
+    dimension_ids = lookup_ids(match, parse_match_date(match), dimension_maps)
+    if has_all_ids(dimension_ids):
+        return dimension_ids + convert_measures(match)
+    return None
+
+
+def build_fact_records(matches, dimension_maps):
+    """Return the records of all matches that have every dimension id.
+
+    Args:
+        matches: Matches.
+        dimension_maps: Id maps returned by load_dimensions.
+    """
+    records = [build_fact_record(match, dimension_maps) for match in matches.to_dict('records')]
+    return [record for record in records if is_present(record)]
+
+
+def insert_records(connection, cursor, records):
+    """Insert the records into fact_matches and commit.
+
+    Args:
+        connection: Open MySQL connection, used to commit.
+        cursor: MySQL cursor.
+        records: Records in the column order of fact_matches.
+    """
+    cursor.executemany(INSERT_SQL, records)
+    connection.commit()
+
+
+def load_batches(connection, cursor, matches, dimension_maps):
+    """Load all matches batch by batch and return the number of inserted records.
+
+    Args:
+        connection: Open MySQL connection, used to commit.
+        cursor: MySQL cursor.
+        matches: Matches.
+        dimension_maps: Id maps returned by load_dimensions.
+    """
     inserted = 0
-    for idx in range(0, len(df_matches), BATCH_SIZE):
-        batch_df = df_matches.iloc[idx:idx + BATCH_SIZE]
-        records = [build_fact_record(row, dimension_maps) for _, row in batch_df.iterrows()]
-        fact_records = [record for record in records if record is not None]
-
-        if fact_records:
-            cursor.executemany(INSERT_SQL, fact_records)
-            cnx.commit()
-            inserted += len(fact_records)
-            print(f'   Loaded {inserted}/{len(df_matches)} matches.')
-
-    print(f'   Total loaded {inserted} matches to fact_matches.')
+    for batch in in_batches(matches, BATCH_SIZE):
+        records = build_fact_records(batch, dimension_maps)
+        if records:
+            insert_records(connection, cursor, records)
+            inserted += len(records)
+            print(f'   Loaded {inserted}/{len(matches)} matches.')
     return inserted
+
+
+def load_fact_matches(connection, cursor, matches, dimension_maps):
+    """STEP 10: Load fact_matches from cleaned data.
+
+    Args:
+        connection: Open MySQL connection, used to commit.
+        cursor: MySQL cursor.
+        matches: Matches.
+        dimension_maps: Id maps returned by load_dimensions.
+    """
+    print('10. Loading fact_matches...')
+    inserted = load_batches(connection, cursor, matches, dimension_maps)
+    print(f'   Total loaded {inserted} matches to fact_matches.')

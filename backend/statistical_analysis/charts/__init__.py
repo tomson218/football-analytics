@@ -1,5 +1,5 @@
 """
-charts/__init__.py — Exports chart functions.
+charts — Exports chart functions.
 """
 from .pie_chart import pie_chart
 from .bar_chart import bar_chart

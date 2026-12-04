@@ -2,35 +2,40 @@
 fact_matches.py — Central fact table of the data warehouse (match).
  
 Contains all match metrics: Elo, form, goals, statistics, odds, handicaps,
-model probabilities. Points to 5 dimensions via foreign keys.
+model probabilities. The center of the star: the only table with foreign keys
+to the 5 dimensions. Dimensions never point to each other.
 """
 
-SQL = """
+from common.constants import MATCH_RESULTS, MAX_FORM3_POINTS, MAX_FORM5_POINTS, MIN_FORM_POINTS
+from common.sql import to_sql_list
+
+SQL = f"""
 CREATE TABLE IF NOT EXISTS fact_matches (
-    match_key          INT AUTO_INCREMENT PRIMARY KEY,
-    date_key           INT NOT NULL,
-    home_team_key      INT NOT NULL,
-    away_team_key      INT NOT NULL,
-    division_key       INT NOT NULL,
-    season_key         INT NOT NULL,
+    match_id           INT AUTO_INCREMENT PRIMARY KEY,
+    date_id            INT NOT NULL,
+    home_team_id       INT NOT NULL,
+    away_team_id       INT NOT NULL,
+    division_id        INT NOT NULL,
+    season_id          INT NOT NULL,
+    country_id         INT NOT NULL,
 
     -- Measures: Elo
     home_elo           DECIMAL(6, 2),
     away_elo           DECIMAL(6, 2),
 
     -- Measures: Form
-    form3_home         INT,
-    form5_home         INT,
-    form3_away         INT,
-    form5_away         INT,
+    form3_home         INT CONSTRAINT chk_fact_matches_form3_home CHECK (form3_home BETWEEN {MIN_FORM_POINTS} AND {MAX_FORM3_POINTS}),
+    form5_home         INT CONSTRAINT chk_fact_matches_form5_home CHECK (form5_home BETWEEN {MIN_FORM_POINTS} AND {MAX_FORM5_POINTS}),
+    form3_away         INT CONSTRAINT chk_fact_matches_form3_away CHECK (form3_away BETWEEN {MIN_FORM_POINTS} AND {MAX_FORM3_POINTS}),
+    form5_away         INT CONSTRAINT chk_fact_matches_form5_away CHECK (form5_away BETWEEN {MIN_FORM_POINTS} AND {MAX_FORM5_POINTS}),
 
     -- Measures: Results (goals)
     ft_home_goals      INT,
     ft_away_goals      INT,
-    ft_result          CHAR(1),                          -- H / D / A
+    ft_result          CHAR(1) CONSTRAINT chk_fact_matches_ft_result CHECK (ft_result COLLATE utf8mb4_bin IN ({to_sql_list(MATCH_RESULTS)})),  -- H / D / A
     ht_home_goals      INT,
     ht_away_goals      INT,
-    ht_result          CHAR(1),                          -- H / D / A
+    ht_result          CHAR(1) CONSTRAINT chk_fact_matches_ht_result CHECK (ht_result COLLATE utf8mb4_bin IN ({to_sql_list(MATCH_RESULTS)})),  -- H / D / A
 
     -- Measures: Match statistics
     home_shots         INT,
@@ -74,16 +79,18 @@ CREATE TABLE IF NOT EXISTS fact_matches (
     c_phb              DECIMAL(6, 4),
 
     -- Indexes for faster analytical queries
-    INDEX idx_date (date_key),
-    INDEX idx_season (season_key),
-    INDEX idx_division (division_key),
-    INDEX idx_home_team (home_team_key),
-    INDEX idx_away_team (away_team_key),
+    INDEX idx_date (date_id),
+    INDEX idx_season (season_id),
+    INDEX idx_division (division_id),
+    INDEX idx_country (country_id),
+    INDEX idx_home_team (home_team_id),
+    INDEX idx_away_team (away_team_id),
 
-    FOREIGN KEY (date_key) REFERENCES dim_date(date_key),
-    FOREIGN KEY (home_team_key) REFERENCES dim_team(team_key),
-    FOREIGN KEY (away_team_key) REFERENCES dim_team(team_key),
-    FOREIGN KEY (division_key) REFERENCES dim_division(division_key),
-    FOREIGN KEY (season_key) REFERENCES dim_season(season_key)
+    FOREIGN KEY (date_id) REFERENCES dim_date(date_id),
+    FOREIGN KEY (home_team_id) REFERENCES dim_team(team_id),
+    FOREIGN KEY (away_team_id) REFERENCES dim_team(team_id),
+    FOREIGN KEY (division_id) REFERENCES dim_division(division_id),
+    FOREIGN KEY (season_id) REFERENCES dim_season(season_id),
+    FOREIGN KEY (country_id) REFERENCES dim_country(country_id)
 ) ENGINE=InnoDB;
 """
