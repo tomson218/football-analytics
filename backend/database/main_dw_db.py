@@ -30,32 +30,32 @@ def create_database(cursor):
     print(f"Data warehouse database '{DB_NAME}' is ready.")
 
 
-def create_object(cursor, kind, number, query):
+def create_object(cursor, object_type, position, create_sql):
     """Create one table or view; report a failure without stopping.
 
     Args:
         cursor: MySQL cursor.
-        kind: What is created: "table" or "view".
-        number: Position in the list, shown in the message.
-        query: SQL statement that creates the object.
+        object_type: What is created: "table" or "view".
+        position: Position in the list, shown in the message.
+        create_sql: SQL statement that creates the object.
     """
     try:
-        cursor.execute(query)
-        print(f"[+] {kind.capitalize()} {number} created successfully.")
-    except mysql.connector.Error as err:
-        print(f"[-] Error creating {kind} {number}: {err}")
+        cursor.execute(create_sql)
+        print(f"[+] {object_type.capitalize()} {position} created successfully.")
+    except mysql.connector.Error as error:
+        print(f"[-] Error creating {object_type} {position}: {error}")
 
 
-def create_objects(cursor, kind, queries):
+def create_objects(cursor, object_type, create_statements):
     """Create all tables or all views.
 
     Args:
         cursor: MySQL cursor.
-        kind: What is created: "table" or "view".
-        queries: SQL statements.
+        object_type: What is created: "table" or "view".
+        create_statements: SQL statements.
     """
-    for number, query in enumerate(queries, 1):
-        create_object(cursor, kind, number, query)
+    for position, create_sql in enumerate(create_statements, 1):
+        create_object(cursor, object_type, position, create_sql)
 
 
 def create_schema(cursor):
@@ -72,12 +72,12 @@ def create_schema(cursor):
 def main():
     """Connect to the server and create the warehouse schema."""
     # Connect to the server without selecting a database, to create it first
-    cnx = mysql.connector.connect(**get_db_host())
-    cursor = cnx.cursor()
+    connection = mysql.connector.connect(**get_db_host())
+    cursor = connection.cursor()
     create_schema(cursor)
-    cnx.commit()
+    connection.commit()
     cursor.close()
-    cnx.close()
+    connection.close()
     print(f"\nData warehouse schema initialized: {len(TABLES)} tables and {len(VIEWS)} views in {DB_NAME}!")
 
 

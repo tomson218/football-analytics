@@ -2,9 +2,9 @@ import { useFormContext } from 'react-hook-form';
 import type { FieldProps } from '@/types/field-props';
 import type { OddsPredictionRequest } from '@/api/generated/types.gen';
 
-export function FieldError({ name }: FieldProps) {
+export function FieldError({ fieldName }: FieldProps) {
   const { formState } = useFormContext<OddsPredictionRequest>();
-  const message = formState.errors[name]?.message;
+  const errorMessage = formState.errors[fieldName]?.message;
 
-  return message ? <p className="text-xs text-red-500">{message}</p> : null;
+  return errorMessage ? <p className="text-xs text-red-500">{errorMessage}</p> : null;
 }

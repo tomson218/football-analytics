@@ -101,6 +101,8 @@ cd ../frontend && pnpm generate
 pnpm format          # format with Prettier
 pnpm format:check    # check formatting only
 pnpm lint            # ESLint
+pnpm test            # unit tests (Vitest)
+pnpm test:watch      # rerun the tests on every change
 ```
 
 ### Build for Production

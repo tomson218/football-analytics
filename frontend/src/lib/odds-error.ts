@@ -3,14 +3,14 @@ import { fieldConfig } from '@/components/prediction/field-config';
 import type { FieldName } from '@/types/field-name';
 
 export function getOddsError(issue: z.core.$ZodRawIssue) {
-  const { label } = fieldConfig[issue.path?.[0] as FieldName];
+  const { label: fieldLabel } = fieldConfig[issue.path?.[0] as FieldName];
 
   switch (issue.code) {
     case 'too_small':
-      return `${label} must be at least ${issue.minimum}`;
+      return `${fieldLabel} must be at least ${issue.minimum}`;
     case 'too_big':
-      return `${label} cannot exceed ${issue.maximum}`;
+      return `${fieldLabel} cannot exceed ${issue.maximum}`;
     default:
-      return `${label} must be a number`;
+      return `${fieldLabel} must be a number`;
   }
 }

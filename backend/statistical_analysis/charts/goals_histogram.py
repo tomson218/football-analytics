@@ -35,15 +35,15 @@ def decorate(side, max_goals):
     plt.xticks(range(0, max_goals + 1))
 
 
-def goals_histogram(df: pd.DataFrame, goals_col: str, side: str):
+def goals_histogram(matches: pd.DataFrame, goals_column: str, side: str):
     """Histogram — goals scored by the given side ('home' or 'away').
 
     Args:
-        df: Matches.
-        goals_col: Column with the goals.
+        matches: Matches.
+        goals_column: Column with the goals.
         side: Side of the team: 'home' or 'away'.
     """
-    goals = df[goals_col].dropna().astype(int)
+    goals = matches[goals_column].dropna().astype(int)
     draw_histogram(goals)
     decorate(side, goals.max())
     plt.tight_layout()

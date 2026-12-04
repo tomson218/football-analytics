@@ -6,14 +6,14 @@ import pandas as pd
 from .league_data import teams_per_league
 
 
-def pie_chart(df: pd.DataFrame):
+def pie_chart(matches: pd.DataFrame):
     """Pie chart — percentage of teams in each league.
 
     Args:
-        df: Matches.
+        matches: Matches.
     """
-    labels, counts = teams_per_league(df)
+    league_names, team_counts = teams_per_league(matches)
 
-    plt.pie(counts, labels=labels, autopct='%1.1f%%')
+    plt.pie(team_counts, labels=league_names, autopct='%1.1f%%')
     plt.title("Percentage of teams in each league in seasons 2020/21–2024/25")
     plt.show()

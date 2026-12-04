@@ -3,8 +3,8 @@ import { api } from '@/api';
 import { zFeatureImportanceResponse } from '@/api/generated/zod.gen';
 
 async function fetchFeatureImportance() {
-  const { data } = await api.get('/predict/feature-importance');
-  return zFeatureImportanceResponse.parse(data);
+  const { data: responseBody } = await api.get('/predict/feature-importance');
+  return zFeatureImportanceResponse.parse(responseBody);
 }
 
 export function useFeatureImportance() {

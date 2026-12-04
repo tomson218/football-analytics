@@ -22,7 +22,9 @@ services:
             start_period: 60s
 
     backend:
-        build: ./backend
+        build:
+            context: ./backend
+            target: development
         restart: unless-stopped
         environment:
             YOUR_HOST: db
@@ -43,7 +45,9 @@ services:
                 condition: service_healthy
 
     web:
-        build: ./frontend
+        build:
+            context: ./frontend
+            target: development
         restart: unless-stopped
         ports:
             - '5173:5173'

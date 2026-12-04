@@ -8,20 +8,20 @@ from dim_season import load_dim_season
 from dim_date import load_dim_date
 
 
-def load_dimensions(cnx, cursor, df_matches, df_elo):
+def load_dimensions(connection, cursor, matches, elo_ratings):
     """Load all 5 dimensions and return their id maps.
 
     Args:
-        cnx: Open MySQL connection, used to commit.
+        connection: Open MySQL connection, used to commit.
         cursor: MySQL cursor.
-        df_matches: Matches.
-        df_elo: Elo ratings.
+        matches: Matches.
+        elo_ratings: Elo ratings.
     """
-    country_code_to_id = load_dim_country(cnx, cursor, df_elo)
-    division_code_to_id = load_dim_division(cnx, cursor, df_matches)
-    team_to_id = load_dim_team(cnx, cursor, df_elo, df_matches)
-    season_name_to_id, date_to_season = load_dim_season(cnx, cursor, df_matches)
-    date_to_id = load_dim_date(cnx, cursor, df_matches, date_to_season)
+    country_code_to_id = load_dim_country(connection, cursor, elo_ratings)
+    division_code_to_id = load_dim_division(connection, cursor, matches)
+    team_to_id = load_dim_team(connection, cursor, elo_ratings, matches)
+    season_name_to_id, date_to_season = load_dim_season(connection, cursor, matches)
+    date_to_id = load_dim_date(connection, cursor, matches, date_to_season)
     return {
         'country_code_to_id': country_code_to_id,
         'division_code_to_id': division_code_to_id,

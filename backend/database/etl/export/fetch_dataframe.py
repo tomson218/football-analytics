@@ -1,10 +1,10 @@
 """
-fetch_df.py — Run a query and return the result as a DataFrame.
+fetch_dataframe.py — Run a query and return the result as a DataFrame.
 """
 import pandas as pd
 
 
-def fetch_df(cursor, query):
+def fetch_dataframe(cursor, query):
     """Execute `query` and return all rows as a DataFrame.
 
     Args:

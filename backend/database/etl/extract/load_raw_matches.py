@@ -12,47 +12,47 @@ INSERT_SQL = (
 )
 
 
-def is_top_league(df):
+def is_top_league(matches):
     """Return a mask of the matches played in the configured leagues.
 
     Args:
-        df: Matches.
+        matches: Matches.
     """
-    return df['Division'].isin(TOP_LEAGUES)
+    return matches['Division'].isin(TOP_LEAGUES)
 
 
-def is_in_date_range(df):
+def is_in_date_range(matches):
     """Return a mask of the matches played in the configured date range.
 
     Args:
-        df: Matches.
+        matches: Matches.
     """
-    return df['MatchDate'].between(START_DATE, END_DATE)
+    return matches['MatchDate'].between(START_DATE, END_DATE)
 
 
 def read_matches():
     """Read the matches of the top leagues from the configured date range."""
-    df = pd.read_csv(os.path.join(RAW_CSV_DIR, 'raw_Matches.csv'))
-    return df[is_top_league(df) & is_in_date_range(df)]
+    matches = pd.read_csv(os.path.join(RAW_CSV_DIR, 'raw_Matches.csv'))
+    return matches[is_top_league(matches) & is_in_date_range(matches)]
 
 
-def to_sql_rows(df):
+def to_sql_rows(dataframe):
     """Rows as lists, with NaN replaced by None for mysql.connector.
 
     Args:
-        df: DataFrame to convert.
+        dataframe: DataFrame to convert.
     """
-    return df.astype(object).where(df.notna(), None).values.tolist()
+    return dataframe.astype(object).where(dataframe.notna(), None).values.tolist()
 
 
-def load_raw_matches(cnx, cursor):
+def load_raw_matches(connection, cursor):
     """Load Matches.csv → raw_Matches (DW) with filter: top leagues + dates.
 
     Args:
-        cnx: Open MySQL connection, used to commit.
+        connection: Open MySQL connection, used to commit.
         cursor: MySQL cursor.
     """
     print('   2b. Loading Matches.csv -> raw_Matches (DW)...')
     rows = to_sql_rows(read_matches())
-    insert_in_batches(cnx, cursor, INSERT_SQL, rows, BATCH_SIZE)
+    insert_in_batches(connection, cursor, INSERT_SQL, rows, BATCH_SIZE)
     print(f'   Loaded {len(rows)} matches to raw_Matches (DW).')

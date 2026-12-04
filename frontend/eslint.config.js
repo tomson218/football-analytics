@@ -32,6 +32,10 @@ const ONE_COMPONENT_RULE = {
 
 const SYNTAX_RULES = [
   {
+    selector: 'Identifier[name=/^_+$/]',
+    message: 'Do not use `_` as a name. Give the variable a descriptive name.',
+  },
+  {
     selector: 'ImportNamespaceSpecifier',
     message:
       "Do not use `import * as X`. Import the specific names, e.g. `import { useState } from 'react'`.",

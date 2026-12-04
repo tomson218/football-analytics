@@ -5,10 +5,10 @@ import type { FieldName } from '@/types/field-name';
 interface OddsColumnProps {
   label: string;
   icon: LucideIcon;
-  fields: FieldName[];
+  fieldNames: FieldName[];
 }
 
-export function OddsColumn({ fields, label, icon: Icon }: OddsColumnProps) {
+export function OddsColumn({ fieldNames, label, icon: Icon }: OddsColumnProps) {
   return (
     <fieldset className="min-w-0 space-y-3">
       <legend className="w-full flex items-center gap-2 pb-2 border-b border-slate-200">
@@ -20,9 +20,9 @@ export function OddsColumn({ fields, label, icon: Icon }: OddsColumnProps) {
         </span>
       </legend>
       <ul className="space-y-3">
-        {fields.map((name) => (
-          <li key={name}>
-            <OddsField name={name} />
+        {fieldNames.map((fieldName) => (
+          <li key={fieldName}>
+            <OddsField fieldName={fieldName} />
           </li>
         ))}
       </ul>

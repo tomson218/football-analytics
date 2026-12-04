@@ -7,27 +7,27 @@ import pandas as pd
 from sklearn.linear_model import LinearRegression
 
 
-def stack_columns(df, home_col, away_col):
+def stack_columns(matches, home_column, away_column):
     """Return the values of the home column followed by those of the away column.
 
     Args:
-        df: Matches.
-        home_col: Column with the home team values.
-        away_col: Column with the away team values.
+        matches: Matches.
+        home_column: Column with the home team values.
+        away_column: Column with the away team values.
     """
-    return np.concatenate([df[home_col].values, df[away_col].values])
+    return np.concatenate([matches[home_column].values, matches[away_column].values])
 
 
-def linear_regression(df: pd.DataFrame):
+def linear_regression(matches: pd.DataFrame):
     """
     Simple linear regression: shots on target (X) vs goals (Y).
     Combines home and away data.
     Returns coefficients (a, b) where Y = a*X + b.
 
     Args:
-        df: Matches.
+        matches: Matches.
     """
-    X = stack_columns(df, "HomeTarget", "AwayTarget").reshape(-1, 1)
-    Y = stack_columns(df, "FTHome", "FTAway")
-    model = LinearRegression().fit(X, Y)
-    return model.coef_[0], model.intercept_
+    shots_on_target = stack_columns(matches, "HomeTarget", "AwayTarget").reshape(-1, 1)
+    goals = stack_columns(matches, "FTHome", "FTAway")
+    regression = LinearRegression().fit(shots_on_target, goals)
+    return regression.coef_[0], regression.intercept_

@@ -4,13 +4,13 @@ import { formatDatasetSize, formatSeasonRange } from '@/components/layout/footer
 import { FooterSection } from '@/components/layout/footer/FooterSection';
 
 export function DataSection() {
-  const { data: stats } = useDataStats();
+  const { data: dataStats } = useDataStats();
 
   return (
     <FooterSection title="Data" icon={Database}>
       <ul className="text-xs text-slate-500 space-y-1">
-        <li>{formatDatasetSize(stats)}</li>
-        <li>{formatSeasonRange(stats)}</li>
+        <li>{formatDatasetSize(dataStats)}</li>
+        <li>{formatSeasonRange(dataStats)}</li>
         <li>
           <a
             href="https://www.kaggle.com/datasets/adamgbor/club-football-match-data-2000-2025"

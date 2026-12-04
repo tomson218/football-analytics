@@ -9,61 +9,61 @@ The training script reads matches_cleaned.csv directly.
 Export: data/y_binary.csv
 """
 from dataset import load_matches
-from common.constants import DRAW, FEATURE_COLS_BASE, HOME_WIN, TARGET_CSV_PATH
+from common.constants import DRAW, FEATURE_COLUMNS_BASE, HOME_WIN, TARGET_CSV_PATH
 
 
-def is_home_win(results):
+def is_home_win(match_results):
     """Return a mask of the home wins.
 
     Args:
-        results: Full-time results (H, D, A).
+        match_results: Full-time results (H, D, A).
     """
-    return results == HOME_WIN
+    return match_results == HOME_WIN
 
 
-def is_draw(results):
+def is_draw(match_results):
     """Return a mask of the draws.
 
     Args:
-        results: Full-time results (H, D, A).
+        match_results: Full-time results (H, D, A).
     """
-    return results == DRAW
+    return match_results == DRAW
 
 
-def is_home_unbeaten(results):
+def is_home_unbeaten(match_results):
     """Return a mask of the matches the home team did not lose.
 
     Args:
-        results: Full-time results (H, D, A).
+        match_results: Full-time results (H, D, A).
     """
-    return is_home_win(results) | is_draw(results)
+    return is_home_win(match_results) | is_draw(match_results)
 
 
 def load_matches_with_log():
     """Load the matches and print how many were loaded."""
-    df = load_matches()
-    print(f"Loaded {len(df)} matches from matches_cleaned.csv")
-    return df
+    matches = load_matches()
+    print(f"Loaded {len(matches)} matches from matches_cleaned.csv")
+    return matches
 
 
-def require_feature_columns(df):
+def require_feature_columns(matches):
     """Raise an error when a feature column is missing.
 
     Args:
-        df: Matches.
+        matches: Matches.
     """
-    missing = set(FEATURE_COLS_BASE) - set(df.columns)
-    if missing:
-        raise ValueError(f"Missing columns in matches_cleaned.csv: {missing}")
+    missing_columns = set(FEATURE_COLUMNS_BASE) - set(matches.columns)
+    if missing_columns:
+        raise ValueError(f"Missing columns in matches_cleaned.csv: {missing_columns}")
 
 
-def build_target(results):
+def build_target(match_results):
     """Return HomeNoLose (home win or draw) as a 0/1 column.
 
     Args:
-        results: Full-time results (H, D, A).
+        match_results: Full-time results (H, D, A).
     """
-    return is_home_unbeaten(results).astype(int).to_frame("HomeNoLose")
+    return is_home_unbeaten(match_results).astype(int).to_frame("HomeNoLose")
 
 
 def print_distribution(target):
@@ -85,9 +85,9 @@ def print_saved_files():
 
 def main():
     """Create and save the target variable."""
-    df = load_matches_with_log()
-    require_feature_columns(df)
-    target = build_target(df['FTResult'])
+    matches = load_matches_with_log()
+    require_feature_columns(matches)
+    target = build_target(matches['FTResult'])
     target.to_csv(TARGET_CSV_PATH, index=False)
     print_distribution(target)
     print_saved_files()

@@ -20,16 +20,16 @@ from .charts import (
 
 def visualizations_all():
     """Loads data from DB and generates all charts."""
-    df = load_matches_with_log()
-    pie_chart(df)
-    bar_chart(df)
-    bar_chart_cards_global(df)
+    matches = load_matches_with_log()
+    pie_chart(matches)
+    bar_chart(matches)
+    bar_chart_cards_global(matches)
     time_series_plot()
-    goals_histogram(df, 'FTHome', 'home')
-    goals_histogram(df, 'FTAway', 'away')
-    box_plot(df)
-    violin_plot(df)
-    scatter_plot(df)
+    goals_histogram(matches, 'FTHome', 'home')
+    goals_histogram(matches, 'FTAway', 'away')
+    box_plot(matches)
+    violin_plot(matches)
+    scatter_plot(matches)
     print("\nAll charts generated!")
 
 

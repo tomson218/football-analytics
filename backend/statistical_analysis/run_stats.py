@@ -8,76 +8,76 @@ from .stats import calculate_values, pearson_correlation, linear_regression, cor
 MATRIX_PATH = "./correlation_matrix.xlsx"
 
 
-def print_descriptive_statistics(df):
+def print_descriptive_statistics(matches):
     """Print the descriptive statistics of all numeric columns.
 
     Args:
-        df: Matches.
+        matches: Matches.
     """
     print("=== DESCRIPTIVE STATISTICS ===")
-    print(calculate_values(df).round(4))
+    print(calculate_values(matches).round(4))
     print()
 
 
-def print_pearson_correlation(df):
+def print_pearson_correlation(matches):
     """Print the correlation between the half-time and full-time result.
 
     Args:
-        df: Matches.
+        matches: Matches.
     """
-    r, p_value = pearson_correlation(df)
-    print(f"Correlation coefficient r (HT result influence on final match result) = {r:.4f}")
+    correlation, p_value = pearson_correlation(matches)
+    print(f"Correlation coefficient r (HT result influence on final match result) = {correlation:.4f}")
     print(f"P-value = {p_value:.4f}\n")
 
 
-def print_linear_regression(df):
+def print_linear_regression(matches):
     """Print the regression of goals on shots on target.
 
     Args:
-        df: Matches.
+        matches: Matches.
     """
-    a, b = linear_regression(df)
-    print(f"Regression formula: Y = {a:.4f} * X + {b:.4f}\n")
+    slope, intercept = linear_regression(matches)
+    print(f"Regression formula: Y = {slope:.4f} * X + {intercept:.4f}\n")
 
 
-def print_correlation_matrix(matrix):
+def print_correlation_matrix(correlations):
     """Print the correlation matrix.
 
     Args:
-        matrix: Correlation matrix.
+        correlations: Correlation matrix.
     """
     print("=== CORRELATION MATRIX ===")
-    print(matrix.round(4))
+    print(correlations.round(4))
 
 
-def save_correlation_matrix(matrix):
+def save_correlation_matrix(correlations):
     """Save the correlation matrix to an Excel file.
 
     Args:
-        matrix: Correlation matrix.
+        correlations: Correlation matrix.
     """
-    matrix.to_excel(MATRIX_PATH, sheet_name='Correlations', float_format="%.4f")
+    correlations.to_excel(MATRIX_PATH, sheet_name='Correlations', float_format="%.4f")
     print(f"\nCorrelation matrix saved to Excel file: {MATRIX_PATH}")
 
 
-def report_correlation_matrix(df):
+def report_correlation_matrix(matches):
     """Print and save the correlation matrix.
 
     Args:
-        df: Matches.
+        matches: Matches.
     """
-    matrix = correlation_matrix(df)
-    print_correlation_matrix(matrix)
-    save_correlation_matrix(matrix)
+    correlations = correlation_matrix(matches)
+    print_correlation_matrix(correlations)
+    save_correlation_matrix(correlations)
 
 
 def descriptive_stats_all():
     """Loads data from DB and prints all descriptive statistics."""
-    df = load_matches_with_log()
-    print_descriptive_statistics(df)
-    print_pearson_correlation(df)
-    print_linear_regression(df)
-    report_correlation_matrix(df)
+    matches = load_matches_with_log()
+    print_descriptive_statistics(matches)
+    print_pearson_correlation(matches)
+    print_linear_regression(matches)
+    report_correlation_matrix(matches)
 
 
 if __name__ == '__main__':

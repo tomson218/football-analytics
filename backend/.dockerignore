@@ -14,3 +14,5 @@ csv/
 .env.local
 .DS_Store
 *.log
+tests/
+catboost_info/

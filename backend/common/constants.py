@@ -60,7 +60,7 @@ MAX_FORM5_POINTS = 15
 # ---------------------------------------------------------------------------
 
 # All 25 numerical features from matches_cleaned.csv (base model)
-FEATURE_COLS_BASE = [
+FEATURE_COLUMNS_BASE = [
     'C_LTA', 'HomeElo', 'AwayElo',
     'Form3Home', 'Form5Home', 'Form3Away', 'Form5Away',
     'OddDraw', 'OddAway', 'OddHome',
@@ -71,7 +71,7 @@ FEATURE_COLS_BASE = [
 ]
 
 # 10-feature model (top features by importance from base model)
-FEATURE_COLS_10 = [
+FEATURE_COLUMNS_10 = [
     'OddHome', 'MaxAway', 'MaxHome',
     'OddAway', 'OddDraw', 'MaxDraw',
     'HandiSize', 'HandiHome',
@@ -79,7 +79,7 @@ FEATURE_COLS_10 = [
 ]
 
 # 6-feature model (top 6 features by importance from base model)
-FEATURE_COLS_6 = [
+FEATURE_COLUMNS_6 = [
     'OddHome', 'OddAway', 'MaxAway',
     'HandiSize', 'MaxHome', 'MaxDraw'
 ]
@@ -144,10 +144,10 @@ MONTH_NAMES = [
 ]
 
 # Columns a match must have to be loaded
-KEY_COLS = ['FTHome', 'FTAway', 'FTResult', 'HTHome', 'HTAway', 'HTResult', 'HomeTeam', 'AwayTeam']
+REQUIRED_COLUMNS = ['FTHome', 'FTAway', 'FTResult', 'HTHome', 'HTAway', 'HTResult', 'HomeTeam', 'AwayTeam']
 
 # Numeric columns in raw_Matches
-NUMERIC_COLS = [
+NUMERIC_COLUMNS = [
     'HomeElo', 'AwayElo',
     'Form3Home', 'Form5Home', 'Form3Away', 'Form5Away',
     'FTHome', 'FTAway', 'HTHome', 'HTAway',
@@ -162,31 +162,31 @@ NUMERIC_COLS = [
 ]
 
 # Form and goal columns (int)
-FORM_COLS = ['Form3Home', 'Form3Away', 'Form5Home', 'Form5Away']
-GOAL_COLS = ['FTHome', 'FTAway', 'HTHome', 'HTAway']
+FORM_COLUMNS = ['Form3Home', 'Form3Away', 'Form5Home', 'Form5Away']
+GOAL_COLUMNS = ['FTHome', 'FTAway', 'HTHome', 'HTAway']
 
 # Match statistics columns (int)
-MATCH_STATS_COLS = [
+MATCH_STATS_COLUMNS = [
     'HomeShots', 'AwayShots', 'HomeTarget', 'AwayTarget',
     'HomeFouls', 'AwayFouls', 'HomeCorners', 'AwayCorners',
     'HomeYellow', 'AwayYellow', 'HomeRed', 'AwayRed'
 ]
 
 # Odds columns (all 10)
-ODDS_COLS = [
+ODDS_COLUMNS = [
     'OddHome', 'OddDraw', 'OddAway',
     'MaxHome', 'MaxDraw', 'MaxAway',
     'Over25', 'Under25', 'MaxOver25', 'MaxUnder25'
 ]
 
 # Average and maximum 1X2 odds columns (used for odds distribution)
-ODDS_1X2_COLS = ['OddHome', 'OddDraw', 'OddAway', 'MaxHome', 'MaxDraw', 'MaxAway']
+ODDS_1X2_COLUMNS = ['OddHome', 'OddDraw', 'OddAway', 'MaxHome', 'MaxDraw', 'MaxAway']
 
 # Average odds columns (3 — used for implied probability)
-AVG_ODDS_COLS = ['OddHome', 'OddDraw', 'OddAway']
+AVG_ODDS_COLUMNS = ['OddHome', 'OddDraw', 'OddAway']
 
 # Probability columns
-PROB_COLS = ['C_LTH', 'C_LTA', 'C_VHD', 'C_VAD', 'C_HTB', 'C_PHB']
+PROB_COLUMNS = ['C_LTH', 'C_LTA', 'C_VHD', 'C_VAD', 'C_HTB', 'C_PHB']
 
 # raw_Matches columns for INSERT
 RAW_MATCHES_COLUMNS = [
@@ -248,5 +248,5 @@ SCATTER_SIDES = [
 
 # Training curves
 TRAIN_COLOR, VALIDATION_COLOR = '#2a78d6', '#eb6834'
-SURFACE, INK, INK_2, MUTED = '#fcfcfb', '#0b0b0b', '#52514e', '#898781'
-GRID, AXIS = '#e1e0d9', '#c3c2b7'
+BACKGROUND_COLOR, TEXT_COLOR, LABEL_COLOR, MUTED_TEXT_COLOR = '#fcfcfb', '#0b0b0b', '#52514e', '#898781'
+GRID_COLOR, AXIS_COLOR = '#e1e0d9', '#c3c2b7'

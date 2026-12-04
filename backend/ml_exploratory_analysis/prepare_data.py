@@ -25,41 +25,41 @@ def load_matches_from_dw() -> pd.DataFrame:
     MaxDraw, MaxAway, Over25, Under25, MaxOver25, MaxUnder25, HandiSize,
     HandiHome, HandiAway, C_LTH, C_LTA, C_VHD, C_VAD, C_HTB, C_PHB, MatchDate
     """
-    cnx = mysql.connector.connect(**get_db_config())
-    df = pd.read_sql("SELECT v.* FROM v_matches_ml AS v", cnx)
-    cnx.close()
-    return df
+    connection = mysql.connector.connect(**get_db_config())
+    matches = pd.read_sql("SELECT v.* FROM v_matches_ml AS v", connection)
+    connection.close()
+    return matches
 
 
-def print_overview(df):
+def print_overview(matches):
     """Print the size, columns and results distribution of the data.
 
     Args:
-        df: Matches with the ML columns.
+        matches: Matches with the ML columns.
     """
-    print(f"Loaded {len(df)} matches.")
-    print(f"Columns: {list(df.columns)}")
+    print(f"Loaded {len(matches)} matches.")
+    print(f"Columns: {list(matches.columns)}")
     print("\nResult distribution (FTResult):")
-    print(df["FTResult"].value_counts())
+    print(matches["FTResult"].value_counts())
 
 
-def save_matches(df):
+def save_matches(matches):
     """Save the matches to matches_cleaned.csv.
 
     Args:
-        df: Matches with the ML columns.
+        matches: Matches with the ML columns.
     """
     os.makedirs(ML_DATA_DIR, exist_ok=True)
-    df.to_csv(MATCHES_CSV_PATH, index=False)
+    matches.to_csv(MATCHES_CSV_PATH, index=False)
     print(f"\nData saved to {MATCHES_CSV_PATH}")
 
 
 def main():
     """Export the ML data from the warehouse to CSV."""
     print("Loading data from football_dw data warehouse...")
-    df = load_matches_from_dw()
-    print_overview(df)
-    save_matches(df)
+    matches = load_matches_from_dw()
+    print_overview(matches)
+    save_matches(matches)
 
 
 if __name__ == "__main__":

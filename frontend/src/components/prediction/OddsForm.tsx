@@ -7,7 +7,7 @@ import type { OddsPredictionRequest } from '@/api/generated/types.gen';
 
 interface OddsFormProps {
   isPending: boolean;
-  onSubmit: (data: OddsPredictionRequest) => void;
+  onSubmit: (odds: OddsPredictionRequest) => void;
 }
 
 export function OddsForm({ isPending, onSubmit }: OddsFormProps) {
@@ -19,15 +19,15 @@ export function OddsForm({ isPending, onSubmit }: OddsFormProps) {
         aria-label="Bookmaker odds"
         className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-md mx-auto sm:max-w-none"
       >
-        <OddsColumn fields={['odd_home', 'odd_away']} label="Average Odds" icon={BarChart3} />
+        <OddsColumn fieldNames={['odd_home', 'odd_away']} label="Average Odds" icon={BarChart3} />
         <OddsColumn
-          fields={['max_home', 'max_draw', 'max_away']}
+          fieldNames={['max_home', 'max_draw', 'max_away']}
           label="Max Odds"
           icon={TrendingUp}
         />
       </section>
       <section aria-label="Asian Handicap" className="max-w-md mx-auto sm:max-w-none">
-        <OddsField name="handi_size" />
+        <OddsField fieldName="handi_size" />
       </section>
       <footer className="max-w-md mx-auto sm:max-w-none">
         <SubmitButton isPending={isPending} />

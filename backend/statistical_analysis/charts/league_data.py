@@ -11,58 +11,58 @@ def league_labels(divisions) -> list:
     Args:
         divisions: League codes.
     """
-    return [LEAGUE_NAMES.get(div, div) for div in divisions]
+    return [LEAGUE_NAMES.get(division, division) for division in divisions]
 
 
-def matches_in(df, division):
+def matches_in(matches, division):
     """Return the matches of one league.
 
     Args:
-        df: Matches.
+        matches: Matches.
         division: League code.
     """
-    return df[df['Division'] == division]
+    return matches[matches['Division'] == division]
 
 
-def count_teams(df_div):
+def count_teams(league_matches):
     """Return the number of distinct teams.
 
     Args:
-        df_div: Matches of one league.
+        league_matches: Matches of one league.
     """
-    return len(set(df_div['HomeTeam']).union(df_div['AwayTeam']))
+    return len(set(league_matches['HomeTeam']).union(league_matches['AwayTeam']))
 
 
-def combine_columns(df_div, home_col, away_col):
+def combine_columns(league_matches, home_column, away_column):
     """Return the values of the home and away column as one list.
 
     Args:
-        df_div: Matches of one league.
-        home_col: Column with the home team values.
-        away_col: Column with the away team values.
+        league_matches: Matches of one league.
+        home_column: Column with the home team values.
+        away_column: Column with the away team values.
     """
-    return df_div[home_col].dropna().tolist() + df_div[away_col].dropna().tolist()
+    return league_matches[home_column].dropna().tolist() + league_matches[away_column].dropna().tolist()
 
 
-def teams_per_league(df: pd.DataFrame) -> tuple:
+def teams_per_league(matches: pd.DataFrame) -> tuple:
     """Return league labels and the number of distinct teams in each league.
 
     Args:
-        df: Matches.
+        matches: Matches.
     """
-    divisions = df['Division'].unique()
-    counts = [count_teams(matches_in(df, div)) for div in divisions]
-    return league_labels(divisions), counts
+    divisions = matches['Division'].unique()
+    team_counts = [count_teams(matches_in(matches, division)) for division in divisions]
+    return league_labels(divisions), team_counts
 
 
-def home_away_values_per_league(df: pd.DataFrame, home_col: str, away_col: str) -> tuple:
+def home_away_values_per_league(matches: pd.DataFrame, home_column: str, away_column: str) -> tuple:
     """Return league labels and the combined home + away values for each league.
 
     Args:
-        df: Matches.
-        home_col: Column with the home team values.
-        away_col: Column with the away team values.
+        matches: Matches.
+        home_column: Column with the home team values.
+        away_column: Column with the away team values.
     """
-    divisions = df['Division'].unique()
-    values = [combine_columns(matches_in(df, div), home_col, away_col) for div in divisions]
-    return league_labels(divisions), values
+    divisions = matches['Division'].unique()
+    values_by_league = [combine_columns(matches_in(matches, division), home_column, away_column) for division in divisions]
+    return league_labels(divisions), values_by_league

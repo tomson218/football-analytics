@@ -3,29 +3,29 @@ elo_time_series.py — Elo time series for top 5 teams.
 """
 import matplotlib.pyplot as plt
 from common.constants import CLUB_COLORS
-from ..data_loaders import load_elo_timeseries_df
+from ..data_loaders import load_elo_timeseries
 
 
-def select_clubs(elo_df):
+def select_clubs(elo_ratings):
     """Return the Elo ratings of the charted clubs, sorted by club and date.
 
     Args:
-        elo_df: Elo ratings over time.
+        elo_ratings: Elo ratings over time.
     """
-    selected = elo_df[elo_df['club'].isin(CLUB_COLORS)]
-    return selected.sort_values(['club', 'MatchDate'])
+    selected_ratings = elo_ratings[elo_ratings['club'].isin(CLUB_COLORS)]
+    return selected_ratings.sort_values(['club', 'MatchDate'])
 
 
-def draw_club(data, club, color):
+def draw_club(club_ratings, club, color):
     """Draw the Elo line of one club.
 
     Args:
-        data: Elo ratings of the club.
+        club_ratings: Elo ratings of the club.
         club: Club name.
         color: Line or point color.
     """
     plt.plot(
-        data['MatchDate'], data['elo'],
+        club_ratings['MatchDate'], club_ratings['elo'],
         label=club,
         color=color,
         markersize=6,
@@ -35,15 +35,15 @@ def draw_club(data, club, color):
     )
 
 
-def draw_clubs(elo_df):
+def draw_clubs(elo_ratings):
     """Draw the Elo lines of all charted clubs.
 
     Args:
-        elo_df: Elo ratings over time.
+        elo_ratings: Elo ratings over time.
     """
     plt.figure(figsize=(14, 8))
     for club, color in CLUB_COLORS.items():
-        draw_club(elo_df[elo_df['club'] == club], club, color)
+        draw_club(elo_ratings[elo_ratings['club'] == club], club, color)
 
 
 def decorate():
@@ -70,7 +70,7 @@ def add_legend():
 
 def time_series_plot():
     """Elo time series for top 5 teams."""
-    draw_clubs(select_clubs(load_elo_timeseries_df()))
+    draw_clubs(select_clubs(load_elo_timeseries()))
     decorate()
     add_legend()
     plt.tight_layout()

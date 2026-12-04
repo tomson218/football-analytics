@@ -7,23 +7,23 @@ from scipy.stats import pearsonr
 from common.constants import RESULT_CODES
 
 
-def encode_results(results):
+def encode_results(match_results):
     """Convert match results to numbers: H=1, D=0, A=-1.
 
     Args:
-        results: Match results (H, D, A).
+        match_results: Match results (H, D, A).
     """
-    return [RESULT_CODES[result] for result in results]
+    return [RESULT_CODES[match_result] for match_result in match_results]
 
 
-def pearson_correlation(df: pd.DataFrame):
+def pearson_correlation(matches: pd.DataFrame):
     """
     Calculates Pearson correlation coefficient between half-time result
     (HTResult) and full-time result (FTResult).
     Encoding: H=1, D=0, A=-1.
 
     Args:
-        df: Matches.
+        matches: Matches.
     """
-    r, p_value = pearsonr(encode_results(df["HTResult"]), encode_results(df["FTResult"]))
-    return r, p_value
+    correlation, p_value = pearsonr(encode_results(matches["HTResult"]), encode_results(matches["FTResult"]))
+    return correlation, p_value

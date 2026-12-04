@@ -119,7 +119,7 @@ Three CatBoost classifiers predict **HomeNoLose**: whether the home team does no
 - **Feature selection**: the 10- and 6-feature sets are the top features by importance in the base model. Dropping 19 features barely changes the scores, so the 6-feature model needs only bookmaker odds and the handicap.
 - **Outputs**: models are saved in `backend/ml_exploratory_analysis/models/`. Metrics, best hyperparameters and feature importance charts go to `backend/ml_exploratory_analysis/results/`.
 
-The feature lists are defined in `backend/common/constants.py` (`FEATURE_COLS_BASE`, `FEATURE_COLS_10`, `FEATURE_COLS_6`).
+The feature lists are defined in `backend/common/constants.py` (`FEATURE_COLUMNS_BASE`, `FEATURE_COLUMNS_10`, `FEATURE_COLUMNS_6`).
 
 ### Feature importance
 
@@ -231,6 +231,38 @@ python ml_exploratory_analysis/testing.py           # evaluate the base model on
 Training runs a grid search for each model, so it takes a few minutes. `testing.py` also saves a confusion matrix and sample predictions to `results/`.
 
 Steps 3–6 can also be run with the scripts in the `backend` directory: `scripts/sh/run_etl.sh`, `scripts/sh/run_stats.sh` and `scripts/sh/run_ml.sh` (Linux/macOS) or `scripts\bat\run_etl.bat`, `scripts\bat\run_stats.bat` and `scripts\bat\run_ml.bat` (Windows).
+
+## Tests
+
+Backend (pytest), from `backend`:
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+Frontend (Vitest), from `frontend`:
+
+```bash
+pnpm test
+```
+
+The unit tests need neither the database nor the dataset.
+
+## CI/CD
+
+GitHub Actions runs two workflows from `.github/workflows/`:
+
+- **CI** (`ci.yml`), on every pull request: the backend unit tests, `ruff`, `mkdocs build --strict`, a check that `docs/api/` and `frontend/src/api/generated/` are up to date, then Prettier, ESLint (no warnings), Vitest and the frontend build. It also builds both production Docker images.
+- **CD** (`cd.yml`), on a push to `main` or a `v*` tag: runs CI, then pushes the production images to the GitHub Container Registry:
+  - `ghcr.io/tomson218/football-analytics-backend`: the API without auto-reload, on port 8080.
+  - `ghcr.io/tomson218/football-analytics-frontend`: the built app served by nginx, on port 80.
+
+  `main` is tagged `latest` and `sha-<commit>`, and a tag `v1.2.3` is published as `1.2.3` and `1.2`.
+
+Vite writes the API address into the frontend bundle at build time. Set it in the repository variable `VITE_API_URL` (Settings → Secrets and variables → Actions → Variables); without it, the image calls `http://localhost:8080`. The backend container needs the same database variables as in `.env`, and `CORS_ORIGIN` set to the frontend's address.
+
+`docker compose` builds the `development` stage of the same Dockerfiles, so local development is unchanged.
 
 ## Project structure
 

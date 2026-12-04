@@ -3,7 +3,7 @@ export_dimensions.py — Export 5 dimension tables to backend/csv/clean/.
 """
 import os
 from common.constants import DIMENSION_TABLES
-from fetch_df import fetch_df
+from fetch_dataframe import fetch_dataframe
 
 
 def export_table(cursor, clean_csv_dir, table):
@@ -14,9 +14,9 @@ def export_table(cursor, clean_csv_dir, table):
         clean_csv_dir: Folder for the exported dimension files.
         table: Table name.
     """
-    df = fetch_df(cursor, f"SELECT t.* FROM {table} AS t")
-    df.to_csv(os.path.join(clean_csv_dir, f'{table}.csv'), index=False)
-    print(f'   {table}: {len(df)} records')
+    table_data = fetch_dataframe(cursor, f"SELECT t.* FROM {table} AS t")
+    table_data.to_csv(os.path.join(clean_csv_dir, f'{table}.csv'), index=False)
+    print(f'   {table}: {len(table_data)} records')
 
 
 def export_dimension_tables(cursor, clean_csv_dir):

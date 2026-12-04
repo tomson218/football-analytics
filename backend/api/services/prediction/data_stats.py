@@ -14,6 +14,6 @@ def get_data_stats():
     - season_start: earliest season (e.g. '2020/21')
     - season_end: latest season (e.g. '2024/25')
     """
-    with connect(**get_db_config()) as conn, conn.cursor(dictionary=True) as cursor:
+    with connect(**get_db_config()) as connection, connection.cursor(dictionary=True) as cursor:
         cursor.execute("SELECT v.* FROM v_data_stats AS v")
         return cursor.fetchone()

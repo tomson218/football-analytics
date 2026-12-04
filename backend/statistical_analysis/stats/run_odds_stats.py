@@ -6,32 +6,32 @@ from .odds_distribution import odds_distribution
 from .implied_probability import odds_implied_probability
 
 
-def print_odds_distribution(df):
+def print_odds_distribution(matches):
     """Print the distribution of the bookmaker odds.
 
     Args:
-        df: Matches.
+        matches: Matches.
     """
     print("=== ODDS DISTRIBUTION ===")
-    print(odds_distribution(df).round(4))
+    print(odds_distribution(matches).round(4))
     print()
 
 
-def print_implied_probability(df):
+def print_implied_probability(matches):
     """Print the mean implied probabilities and the bookmaker margin.
 
     Args:
-        df: Matches.
+        matches: Matches.
     """
     print("=== IMPLIED PROBABILITY ===")
-    print(odds_implied_probability(df).round(4))
+    print(odds_implied_probability(matches).round(4))
 
 
 def run_odds_stats():
     """Loads data from DB and prints odds statistics."""
-    df = load_matches_with_log()
-    print_odds_distribution(df)
-    print_implied_probability(df)
+    matches = load_matches_with_log()
+    print_odds_distribution(matches)
+    print_implied_probability(matches)
 
 
 if __name__ == '__main__':

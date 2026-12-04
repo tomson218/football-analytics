@@ -149,14 +149,14 @@ api/
 | `predict_home_no_lose(features)` | `predict.py` | Takes a dict with `OddHome`, `OddAway`, `MaxHome`, `MaxDraw`, `MaxAway` and `HandiSize`. Returns `probability`, `implied_probability` (`1 / OddHome`) and `is_value_bet`, rounded to 4 decimals. |
 | `predict_probability(features)` | `predict.py` | Returns the model's P(HomeNoLose). |
 | `implied_probability(odds)` | `predict.py` | Returns `1 / odds`. |
-| `is_value_bet(probability, implied)` | `predict.py` | True when the model probability is higher than the implied one. |
+| `is_value_bet(model_probability, odds_probability)` | `predict.py` | True when the model probability is higher than the implied one. |
 | `get_feature_importance()` | `feature_importance.py` | Returns the model's feature importance as percentages, with snake_case keys (`odd_home`, …). |
-| `to_snake(name)` | `feature_importance.py` | Converts a CamelCase feature name to snake_case, e.g. `OddHome` → `odd_home`. |
+| `to_snake(feature_name)` | `feature_importance.py` | Converts a CamelCase feature name to snake_case, e.g. `OddHome` → `odd_home`. |
 | `get_model_metrics()` | `model_metrics.py` | Reads `model_comparison.json` and returns the 6-feature model's test AUC, accuracy and F1, rounded to 2 decimals. |
 | `get_all_models_comparison()` | `model_metrics.py` | Reads `model_comparison.json` and returns all 3 models with their metrics (4 decimals) and feature importance, plus the summary. |
 | `get_data_stats()` | `data_stats.py` | Reads the `v_data_stats` view and returns the match count, league count, and first and last season. |
 
-The model stores its features by position (`0`–`5`), not by name. `predict_home_no_lose()` and `get_feature_importance()` rely on `FEATURE_COLS_6` in `backend/common/constants.py` listing the features in the order the model was trained with. Don't reorder that list without retraining the model.
+The model stores its features by position (`0`–`5`), not by name. `predict_home_no_lose()` and `get_feature_importance()` rely on `FEATURE_COLUMNS_6` in `backend/common/constants.py` listing the features in the order the model was trained with. Don't reorder that list without retraining the model.
 
 Example, calling a service directly from the `backend` directory:
 
@@ -187,7 +187,7 @@ predict_home_no_lose({
 | One function per endpoint | Calls the matching service. The function's docstring becomes the endpoint description in Swagger. |
 | `errors_as_http_500(endpoint)` | Decorator that turns any exception into an HTTP 500 response with the error message. |
 | `to_model_features(request)` | Maps the request fields to the model's feature names. |
-| `example(body)` | Builds the example response that Swagger shows for an endpoint. |
+| `example(example_body)` | Builds the example response that Swagger shows for an endpoint. |
 
 ## Updating the documentation
 

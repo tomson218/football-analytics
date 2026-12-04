@@ -3,12 +3,12 @@ import { FieldInput } from '@/components/prediction/field/FieldInput';
 import { FieldError } from '@/components/prediction/field/FieldError';
 import type { FieldProps } from '@/types/field-props';
 
-export function OddsField({ name }: FieldProps) {
+export function OddsField({ fieldName }: FieldProps) {
   return (
     <div className="space-y-1.5">
-      <FieldLabel name={name} />
-      <FieldInput name={name} />
-      <FieldError name={name} />
+      <FieldLabel fieldName={fieldName} />
+      <FieldInput fieldName={fieldName} />
+      <FieldError fieldName={fieldName} />
     </div>
   );
 }

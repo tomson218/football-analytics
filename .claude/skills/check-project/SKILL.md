@@ -5,7 +5,7 @@ description: Run all checks of this project (Prettier, ESLint, types, build, gen
 
 # Check the project
 
-There are no automated tests, so these checks are the minimum. Run the ones for the side you changed.
+Run the checks for the side you changed. The unit tests do not use a database or a real browser.
 
 ## Backend
 
@@ -13,6 +13,7 @@ From `backend/`:
 
 ```bash
 python -m api.export_docs
+python -m pytest          # needs: pip install -r requirements-dev.txt
 ```
 
 From the repository root (needs `pip install -r requirements-docs.txt`):
@@ -20,6 +21,7 @@ From the repository root (needs `pip install -r requirements-docs.txt`):
 ```bash
 ruff check backend       # missing descriptions of functions and parameters
 mkdocs build --strict    # builds the documentation site in site/
+git grep -nE "(^|[ (,*])_([ ,):=]|$)" -- "backend/*.py"    # must print nothing
 ```
 
 `ruff` does not notice a function without any `Args:` section: check new functions yourself.
@@ -34,6 +36,7 @@ From `frontend/`:
 pnpm generate
 pnpm format
 pnpm exec eslint . --max-warnings 0
+pnpm test
 pnpm build
 ```
 

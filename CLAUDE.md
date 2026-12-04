@@ -39,6 +39,7 @@ python ml_exploratory_analysis/train_models.py       # slow; overwrites models a
 python ml_exploratory_analysis/testing.py
 python -m uvicorn api.main:app --reload --port 8080
 python -m api.export_docs                            # regenerate docs/api/
+python -m pytest                                     # needs requirements-dev.txt
 ```
 
 From `frontend/` (use pnpm, not npm):
@@ -49,10 +50,11 @@ pnpm dev
 pnpm format          # Prettier
 pnpm format:check
 pnpm lint
+pnpm test            # Vitest
 pnpm build           # includes type checking
 ```
 
-There are no automated tests. For frontend changes, run `pnpm format`, `pnpm lint` (no errors or warnings) and `pnpm build`. For backend changes, run the affected script or endpoint, and say so if you could not.
+For frontend changes, run `pnpm format`, `pnpm lint` (no errors or warnings), `pnpm test` and `pnpm build`. For backend changes, run `python -m pytest`. The unit tests do not use a database: for SQL changes also run the affected script on one, and say so if you could not.
 
 ## Skills
 
@@ -64,9 +66,11 @@ Multi-step procedures are in `.claude/skills/`: `change-api`, `change-schema`, `
 - **API routes, models or docstrings**: run `python -m api.export_docs` and `pnpm generate`, and update `docs/API.md`. Every endpoint needs a `response_model`. Never edit `docs/api/` by hand.
 - **Warehouse columns**: table definition, `MEASURES` in `load_fact_matches.py`, the views, and `constants.py`.
 - **Allowed values** (results, country codes, leagues, weekdays): the lists are in `backend/common/constants.py`. Each CHECK is written in the SQL of `backend/database/tables/`, on the same line as its column (a comment goes after it), and inserts its list with `to_sql_list(...)`. Use `BETWEEN` for continuous number ranges (`month BETWEEN {MIN_MONTH} AND {MAX_MONTH}`), with both limits as constants, and `IN` for separate values. Never type the values into the SQL. A changed list does not affect an existing table: drop the old constraint and add it again.
-- **Model features**: `FEATURE_COLS_*` in `backend/common/constants.py`. Changing the 6-feature set also affects the API request, predict router and frontend form.
+- **Model features**: `FEATURE_COLUMNS_*` in `backend/common/constants.py`. Changing the 6-feature set also affects the API request, predict router and frontend form.
 - **Pipeline steps**: both `backend/scripts/bat/` and `backend/scripts/sh/`.
 - **Retraining**: update the metrics in README from `results/model_comparison.json`.
+- **Checks**: `.github/workflows/ci.yml` runs the checks of the `check-project` skill. A check added to one belongs in the other.
+- **Dockerfiles**: each has a `development` stage (used by `docker-compose.yaml`) and a `production` stage (built by CI and published by `cd.yml`). Change both when dependencies or the start command change.
 
 ## Conventions
 
@@ -81,6 +85,13 @@ Multi-step procedures are in `.claude/skills/`: `change-api`, `change-schema`, `
 - Frontend-only types live in `frontend/src/types/`, one per file. Only the props of a single component may stay in its file.
 - Custom hooks, one per file, named `use-something.ts`: hooks that read data go in `frontend/src/api/queries/`, hooks that send data in `frontend/src/api/mutations/`, all others in `frontend/src/hooks/`.
 - Prettier formats the frontend; do not format it by hand.
+- **Readable names are a priority.** Every variable, parameter, constant and function says what it holds or does, in full words: `matches`, not `df`; `connection`, not `cnx`; `column`, not `col`; `test_features`, not `X_test`. No single letters and no generic `data`, `result` or `value` when a specific name exists. Only SQL table aliases are short.
+- **WARNING: `_` is not allowed as a name**, in any form (`for _, _, x in ...`, `for _, row in ...`, `_, y = ...`). Use a `NamedTuple` with named fields, take only what you need (`table.to_dict('records')`), or give the variable a real name.
+- Tests: pytest in `backend/tests/`, Vitest next to the tested file (`Name.test.tsx`). **Never use Jest or any package with Jest in its name**, including `@testing-library/jest-dom`.
+- Every test stores the outcome in `result` and the correct value in `expected`, and compares them in one assertion. These two names are the exception to the rule about generic names. With `parametrize` or `it.each`, `expected` is a parameter. Mocked or invalid input belongs above `result`.
+- Frontend tests are grouped with `describe`: the outer one names the component or function, nested ones the situation.
+- Test functions need no docstring; their name says what is tested. Test modules do.
+- A new function or component comes with its tests; a fixed bug with a test that fails without the fix.
 - Delete unused code instead of keeping it.
 - KISS and YAGNI: do not add a file, component, parameter or option that only one short caller needs; inline it. No checks for situations that cannot happen. The rules above still apply (named conditions, one job per function).
 - The warehouse is a star schema: only `fact_matches` has foreign keys, and each one points to a dimension. Never link a dimension to another dimension; store the attributes it needs in the dimension itself.
@@ -96,7 +107,7 @@ Multi-step procedures are in `.claude/skills/`: `change-api`, `change-schema`, `
 - Frontend: React Query for server state, Zod with React Hook Form for forms, `@/` imports, 2 spaces for indentation.
 - JSON fields and form fields are snake_case, as in the backend models.
 - Row order matters: the random split depends on the `ORDER BY` of `v_matches_ml`. Do not change it without retraining, or training rows leak into the test set.
-- Feature order matters: models are trained on arrays without column names, so always build inputs with `FEATURE_COLS_*`.
+- Feature order matters: models are trained on arrays without column names, so always build inputs with `FEATURE_COLUMNS_*`.
 
 ## Safety
 

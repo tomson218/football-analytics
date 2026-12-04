@@ -4,11 +4,11 @@ Used by the statistics and chart entry points.
 """
 import pandas as pd
 from common.columns import convert_to_int, convert_to_numeric
-from common.constants import FORM_COLS, GOAL_COLS, MATCH_STATS_COLS, NUMERIC_COLS
-from .read_sql import read_sql_to_df
+from common.constants import FORM_COLUMNS, GOAL_COLUMNS, MATCH_STATS_COLUMNS, NUMERIC_COLUMNS
+from .read_sql import read_sql_to_dataframe
 
 
-def load_matches_df() -> pd.DataFrame:
+def load_enriched_matches() -> pd.DataFrame:
     """
     Loads data from v_matches_enriched view in football_dw data warehouse.
     The view contains all match columns with joined dimensions (dim_date,
@@ -21,15 +21,15 @@ def load_matches_df() -> pd.DataFrame:
     Over25, Under25, MaxOver25, MaxUnder25, HandiSize, HandiHome, HandiAway,
     C_LTH, C_LTA, C_VHD, C_VAD, C_HTB, C_PHB, MatchDate
     """
-    df = read_sql_to_df("SELECT v.* FROM v_matches_enriched AS v")
-    convert_to_numeric(df, NUMERIC_COLS)
-    convert_to_int(df, FORM_COLS + GOAL_COLS + MATCH_STATS_COLS)
-    return df
+    matches = read_sql_to_dataframe("SELECT v.* FROM v_matches_enriched AS v")
+    convert_to_numeric(matches, NUMERIC_COLUMNS)
+    convert_to_int(matches, FORM_COLUMNS + GOAL_COLUMNS + MATCH_STATS_COLUMNS)
+    return matches
 
 
 def load_matches_with_log():
     """Load the matches and print how many were loaded."""
     print("Loading data from MySQL database...")
-    df = load_matches_df()
-    print(f"Loaded {len(df)} matches.\n")
-    return df
+    matches = load_enriched_matches()
+    print(f"Loaded {len(matches)} matches.\n")
+    return matches

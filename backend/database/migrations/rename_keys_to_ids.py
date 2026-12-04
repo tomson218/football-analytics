@@ -19,20 +19,20 @@ COLUMNS = {
 }
 
 
-def build_rename(table, column):
+def build_rename(table, entity):
     """Return the (name, SQL) pair that renames one column.
 
     Args:
         table: Table name.
-        column: Column name without the _key suffix.
+        entity: Column name without the _key suffix.
     """
-    old, new = f"{column}_key", f"{column}_id"
-    return f"{table}: {old} -> {new}", f"ALTER TABLE {table} RENAME COLUMN {old} TO {new}"
+    old_name, new_name = f"{entity}_key", f"{entity}_id"
+    return f"{table}: {old_name} -> {new_name}", f"ALTER TABLE {table} RENAME COLUMN {old_name} TO {new_name}"
 
 
 def build_renames():
     """Return the (name, SQL) pairs that rename all columns."""
-    return [build_rename(table, column) for table, columns in COLUMNS.items() for column in columns]
+    return [build_rename(table, entity) for table, entities in COLUMNS.items() for entity in entities]
 
 
 if __name__ == "__main__":

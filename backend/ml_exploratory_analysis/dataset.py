@@ -10,7 +10,7 @@ from sklearn.model_selection import train_test_split
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 
 from common.constants import (
-    CLASSIFICATION_THRESHOLD, FEATURE_COLS_BASE, MATCHES_CSV_PATH, RANDOM_STATE,
+    CLASSIFICATION_THRESHOLD, FEATURE_COLUMNS_BASE, MATCHES_CSV_PATH, RANDOM_STATE,
     TARGET_CSV_PATH, TEST_SIZE, VALIDATION_SIZE,
 )
 
@@ -21,8 +21,8 @@ def load_matches():
 
 
 def load_features():
-    """Return the raw feature matrix, with columns in FEATURE_COLS_BASE order."""
-    return load_matches()[FEATURE_COLS_BASE].values
+    """Return the raw feature matrix, with columns in FEATURE_COLUMNS_BASE order."""
+    return load_matches()[FEATURE_COLUMNS_BASE].values
 
 
 def load_target():
@@ -30,35 +30,35 @@ def load_target():
     return pd.read_csv(TARGET_CSV_PATH)["HomeNoLose"].values
 
 
-def split_stratified(X, y, size):
+def split_stratified(features, target, held_out_share):
     """Split the data in two, keeping the class proportions.
 
     Args:
-        X: Feature matrix.
-        y: Target values.
-        size: Share of the data in the second part.
+        features: Feature matrix.
+        target: Target values.
+        held_out_share: Share of the data in the second part.
     """
-    return train_test_split(X, y, test_size=size, stratify=y, random_state=RANDOM_STATE)
+    return train_test_split(features, target, test_size=held_out_share, stratify=target, random_state=RANDOM_STATE)
 
 
-def split_off_test(X, y):
+def split_off_test(features, target):
     """Hold out 10% of the data for testing.
 
     Args:
-        X: Feature matrix.
-        y: Target values.
+        features: Feature matrix.
+        target: Target values.
     """
-    return split_stratified(X, y, TEST_SIZE)
+    return split_stratified(features, target, TEST_SIZE)
 
 
-def split_off_validation(X, y):
+def split_off_validation(features, target):
     """Hold out 1/9 of the remaining data (10% of the total) for validation.
 
     Args:
-        X: Feature matrix.
-        y: Target values.
+        features: Feature matrix.
+        target: Target values.
     """
-    return split_stratified(X, y, VALIDATION_SIZE)
+    return split_stratified(features, target, VALIDATION_SIZE)
 
 
 def to_classes(probabilities):

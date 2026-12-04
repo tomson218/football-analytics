@@ -22,7 +22,7 @@ from catboost import CatBoostClassifier
 from sklearn.metrics import accuracy_score, f1_score, confusion_matrix, roc_auc_score, log_loss
 from dataset import load_features, load_target, split_off_test, to_classes
 from common.constants import (
-    CLASS_LABELS, FEATURE_COLS_BASE, MODEL_COMPARISON_PATH, MODELS_DIR, RANDOM_STATE, RESULTS_DIR, SAMPLE_SIZE,
+    CLASS_LABELS, FEATURE_COLUMNS_BASE, MODEL_COMPARISON_PATH, MODELS_DIR, RANDOM_STATE, RESULTS_DIR, SAMPLE_SIZE,
 )
 from reporting import print_header, save_json
 
@@ -41,32 +41,32 @@ def load_model():
 
 def load_test_data():
     """Return the same test split as train_models.py."""
-    _, X_test, _, y_test = split_off_test(load_features(), load_target())
-    return X_test, y_test
+    train_features, test_features, train_target, test_target = split_off_test(load_features(), load_target())
+    return test_features, test_target
 
 
 def load_training_results():
     """Return the training results of the base model."""
-    with open(MODEL_COMPARISON_PATH, "r") as f:
-        return json.load(f)["comparison"][0]
+    with open(MODEL_COMPARISON_PATH, "r") as file:
+        return json.load(file)["comparison"][0]
 
 
 # ---------------------------------------------------------------------------
 # Metrics
 # ---------------------------------------------------------------------------
-def compute_metrics(y_test, probabilities):
+def compute_metrics(test_target, probabilities):
     """Return accuracy, F1, AUC and log loss.
 
     Args:
-        y_test: True classes of the test set.
+        test_target: True classes of the test set.
         probabilities: Predicted probabilities of HomeNoLose.
     """
     predictions = to_classes(probabilities)
     return {
-        "accuracy": float(accuracy_score(y_test, predictions)),
-        "f1": float(f1_score(y_test, predictions)),
-        "auc": float(roc_auc_score(y_test, probabilities)),
-        "logloss": float(log_loss(y_test, probabilities)),
+        "accuracy": float(accuracy_score(test_target, predictions)),
+        "f1": float(f1_score(test_target, predictions)),
+        "auc": float(roc_auc_score(test_target, probabilities)),
+        "logloss": float(log_loss(test_target, probabilities)),
     }
 
 
@@ -87,16 +87,16 @@ def print_metrics(metrics):
 # ---------------------------------------------------------------------------
 # Confusion matrix
 # ---------------------------------------------------------------------------
-def draw_confusion_matrix(matrix, auc):
+def draw_confusion_matrix(class_counts, auc):
     """Draw the confusion matrix as a heatmap.
 
     Args:
-        matrix: Confusion matrix.
+        class_counts: Confusion matrix.
         auc: Test AUC shown in the title.
     """
     plt.figure(figsize=(7, 6))
     sns.heatmap(
-        matrix, annot=True, fmt='d', cmap='Blues',
+        class_counts, annot=True, fmt='d', cmap='Blues',
         xticklabels=CLASS_LABELS, yticklabels=CLASS_LABELS
     )
     plt.ylabel('Actual')
@@ -107,71 +107,71 @@ def draw_confusion_matrix(matrix, auc):
 
 def save_confusion_matrix():
     """Save the current figure to confusion_matrix.png."""
-    path = os.path.join(RESULTS_DIR, "confusion_matrix.png")
-    plt.savefig(path, dpi=150)
+    image_path = os.path.join(RESULTS_DIR, "confusion_matrix.png")
+    plt.savefig(image_path, dpi=150)
     plt.close()
-    print(f"\nConfusion matrix saved -> {path}")
+    print(f"\nConfusion matrix saved -> {image_path}")
 
 
-def report_confusion_matrix(y_test, probabilities, auc):
+def report_confusion_matrix(test_target, probabilities, auc):
     """Draw and save the confusion matrix.
 
     Args:
-        y_test: True classes of the test set.
+        test_target: True classes of the test set.
         probabilities: Predicted probabilities of HomeNoLose.
         auc: Test AUC shown in the title.
     """
-    draw_confusion_matrix(confusion_matrix(y_test, to_classes(probabilities)), auc)
+    draw_confusion_matrix(confusion_matrix(test_target, to_classes(probabilities)), auc)
     save_confusion_matrix()
 
 
 # ---------------------------------------------------------------------------
 # Full results in JSON
 # ---------------------------------------------------------------------------
-def build_results(metrics, training):
+def build_results(metrics, training_results):
     """Combine the test metrics with the training results.
 
     Args:
         metrics: Test metrics.
-        training: Training results of the base model.
+        training_results: Training results of the base model.
     """
     return {
         "task": "HomeNoLose vs AwayWin",
         "model": "Base (25 features)",
-        "cv_auc_mean": training["cv_auc_mean"],
-        "cv_auc_std": training["cv_auc_std"],
+        "cv_auc_mean": training_results["cv_auc_mean"],
+        "cv_auc_std": training_results["cv_auc_std"],
         "test_accuracy": metrics["accuracy"],
         "test_f1": metrics["f1"],
         "test_auc": metrics["auc"],
         "test_logloss": metrics["logloss"],
-        "training_time_sec": training["training_time_sec"],
-        "best_params": training["best_params"],
-        "final_validation_metrics": training["validation_metrics"],
+        "training_time_sec": training_results["training_time_sec"],
+        "best_params": training_results["best_params"],
+        "final_validation_metrics": training_results["validation_metrics"],
     }
 
 
-def save_results(metrics, training):
+def save_results(metrics, training_results):
     """Save the full results to binary_results.json.
 
     Args:
         metrics: Map of metric names to values.
-        training: Training results of the base model.
+        training_results: Training results of the base model.
     """
-    save_json(build_results(metrics, training), os.path.join(RESULTS_DIR, "binary_results.json"))
+    save_json(build_results(metrics, training_results), os.path.join(RESULTS_DIR, "binary_results.json"))
     print("Results updated -> results/binary_results.json")
 
 
 # ---------------------------------------------------------------------------
 # 20 sample matches from test data
 # ---------------------------------------------------------------------------
-def choose_sample(size):
+def choose_sample(row_count):
     """Return random row positions; the same ones every time.
 
     Args:
-        size: Number of rows to choose from.
+        row_count: Number of rows to choose from.
     """
     np.random.seed(RANDOM_STATE)
-    return np.random.choice(size, size=SAMPLE_SIZE, replace=False)
+    return np.random.choice(row_count, size=SAMPLE_SIZE, replace=False)
 
 
 def class_names(classes):
@@ -180,7 +180,7 @@ def class_names(classes):
     Args:
         classes: Classes 0/1.
     """
-    return ['HomeNoLose' if value == 1 else 'AwayWin' for value in classes]
+    return ['HomeNoLose' if class_value == 1 else 'AwayWin' for class_value in classes]
 
 
 def verdicts(predicted, actual):
@@ -190,80 +190,80 @@ def verdicts(predicted, actual):
         predicted: Predicted class names.
         actual: True class names.
     """
-    return ['CORRECT' if pred == real else 'ERROR' for pred, real in zip(predicted, actual)]
+    return ['CORRECT' if predicted_class == actual_class else 'ERROR' for predicted_class, actual_class in zip(predicted, actual)]
 
 
-def add_predictions(sample, probabilities, y_true):
+def add_predictions(sample_matches, probabilities, true_classes):
     """Add the prediction, the actual class and the verdict of each match.
 
     Args:
-        sample: Sample matches with predictions.
+        sample_matches: Sample matches with predictions.
         probabilities: Predicted probabilities of HomeNoLose.
-        y_true: True classes.
+        true_classes: True classes.
     """
-    sample['P(HomeNoLose)'] = probabilities.round(4)
-    sample['Predicted'] = class_names(to_classes(probabilities))
-    sample['Actual'] = class_names(y_true)
-    sample['VERDICT'] = verdicts(sample['Predicted'], sample['Actual'])
+    sample_matches['P(HomeNoLose)'] = probabilities.round(4)
+    sample_matches['Predicted'] = class_names(to_classes(probabilities))
+    sample_matches['Actual'] = class_names(true_classes)
+    sample_matches['VERDICT'] = verdicts(sample_matches['Predicted'], sample_matches['Actual'])
 
 
-def number_rows(sample):
+def number_rows(sample_matches):
     """Number the rows from 1.
 
     Args:
-        sample: Sample matches with predictions.
+        sample_matches: Sample matches with predictions.
     """
-    sample.index += 1
-    return sample.rename_axis('No.')
+    sample_matches.index += 1
+    return sample_matches.rename_axis('No.')
 
 
-def build_sample(X_test, y_test, probabilities):
+def build_sample(test_features, test_target, probabilities):
     """Return sample test matches with their predictions.
 
     Args:
-        X_test: Feature matrix of the test set.
-        y_test: True classes of the test set.
+        test_features: Feature matrix of the test set.
+        test_target: True classes of the test set.
         probabilities: Predicted probabilities of HomeNoLose.
     """
-    chosen = choose_sample(len(X_test))
-    sample = pd.DataFrame(X_test[chosen], columns=FEATURE_COLS_BASE)
-    add_predictions(sample, probabilities[chosen], y_test[chosen])
-    return number_rows(sample)
+    chosen_rows = choose_sample(len(test_features))
+    sample_matches = pd.DataFrame(test_features[chosen_rows], columns=FEATURE_COLUMNS_BASE)
+    add_predictions(sample_matches, probabilities[chosen_rows], test_target[chosen_rows])
+    return number_rows(sample_matches)
 
 
-def print_sample(sample):
+def print_sample(sample_matches):
     """Print the sample matches.
 
     Args:
-        sample: Sample matches with predictions.
+        sample_matches: Sample matches with predictions.
     """
     print("\n")
     print_header("20 SAMPLE MATCHES FROM TEST DATA", 40)
-    print(sample.to_string(float_format="{:.2f}".format))
+    print(sample_matches.to_string(float_format="{:.2f}".format))
 
 
-def save_sample(sample):
+def save_sample(sample_matches):
     """Save the sample matches to sample_matches_test.csv.
 
     Args:
-        sample: Sample matches with predictions.
+        sample_matches: Sample matches with predictions.
     """
     csv_path = os.path.join(RESULTS_DIR, "sample_matches_test.csv")
-    sample.to_csv(csv_path, index=True, encoding='utf-8-sig')
+    sample_matches.to_csv(csv_path, index=True, encoding='utf-8-sig')
     print(f"\nSample matches saved -> {csv_path}")
 
 
-def report_sample(X_test, y_test, probabilities):
+def report_sample(test_features, test_target, probabilities):
     """Print and save sample matches with their predictions.
 
     Args:
-        X_test: Feature matrix of the test set.
-        y_test: True classes of the test set.
+        test_features: Feature matrix of the test set.
+        test_target: True classes of the test set.
         probabilities: Predicted probabilities of HomeNoLose.
     """
-    sample = build_sample(X_test, y_test, probabilities)
-    print_sample(sample)
-    save_sample(sample)
+    sample_matches = build_sample(test_features, test_target, probabilities)
+    print_sample(sample_matches)
+    save_sample(sample_matches)
 
 
 def print_completion(metrics):
@@ -284,16 +284,16 @@ def main():
     """Evaluate the base model on the test set."""
     os.makedirs(RESULTS_DIR, exist_ok=True)
     model = load_model()
-    X_test, y_test = load_test_data()
-    training = load_training_results()
-    print(f"Best parameters: {training['best_params']}")
+    test_features, test_target = load_test_data()
+    training_results = load_training_results()
+    print(f"Best parameters: {training_results['best_params']}")
 
-    probabilities = model.predict_proba(X_test)[:, 1]
-    metrics = compute_metrics(y_test, probabilities)
+    probabilities = model.predict_proba(test_features)[:, 1]
+    metrics = compute_metrics(test_target, probabilities)
     print_metrics(metrics)
-    report_confusion_matrix(y_test, probabilities, metrics["auc"])
-    save_results(metrics, training)
-    report_sample(X_test, y_test, probabilities)
+    report_confusion_matrix(test_target, probabilities, metrics["auc"])
+    save_results(metrics, training_results)
+    report_sample(test_features, test_target, probabilities)
     print_completion(metrics)
 
 

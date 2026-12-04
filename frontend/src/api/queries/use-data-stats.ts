@@ -3,8 +3,8 @@ import { api } from '@/api';
 import { zDataStatsResponse } from '@/api/generated/zod.gen';
 
 async function fetchDataStats() {
-  const { data } = await api.get('/predict/data-stats');
-  return zDataStatsResponse.parse(data);
+  const { data: responseBody } = await api.get('/predict/data-stats');
+  return zDataStatsResponse.parse(responseBody);
 }
 
 export function useDataStats() {

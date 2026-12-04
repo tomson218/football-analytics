@@ -5,19 +5,19 @@ import mysql.connector
 from database.db_config import get_db_config
 
 
-def run_statement(cursor, name, statement):
+def run_statement(cursor, description, statement):
     """Run one statement; report a failure without stopping.
 
     Args:
         cursor: MySQL cursor.
-        name: Name shown in the message.
+        description: Name shown in the message.
         statement: SQL statement.
     """
     try:
         cursor.execute(statement)
-        print(f"[+] {name}")
-    except mysql.connector.Error as err:
-        print(f"[-] {name}: {err}")
+        print(f"[+] {description}")
+    except mysql.connector.Error as error:
+        print(f"[-] {description}: {error}")
 
 
 def run_statements(cursor, statements):
@@ -27,8 +27,8 @@ def run_statements(cursor, statements):
         cursor: MySQL cursor.
         statements: (name, SQL) pairs.
     """
-    for name, statement in statements:
-        run_statement(cursor, name, statement)
+    for description, statement in statements:
+        run_statement(cursor, description, statement)
 
 
 def run_migration(statements):
@@ -37,8 +37,8 @@ def run_migration(statements):
     Args:
         statements: (name, SQL) pairs.
     """
-    cnx = mysql.connector.connect(**get_db_config())
-    cursor = cnx.cursor()
+    connection = mysql.connector.connect(**get_db_config())
+    cursor = connection.cursor()
     run_statements(cursor, statements)
     cursor.close()
-    cnx.close()
+    connection.close()

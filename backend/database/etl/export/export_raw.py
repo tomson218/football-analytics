@@ -2,7 +2,7 @@
 export_raw.py — Export raw data to backend/csv/raw/.
 """
 import os
-from fetch_df import fetch_df
+from fetch_dataframe import fetch_dataframe
 
 RAW_EXPORTS = [
     ('raw_eloRatings', 'raw Elo records', "SELECT re.date, re.club, re.country, re.elo FROM raw_eloRatings AS re"),
@@ -10,20 +10,20 @@ RAW_EXPORTS = [
 ]
 
 
-def export_table(cursor, raw_csv_dir, table, label, query):
+def export_table(cursor, raw_csv_dir, table, row_description, query):
     """Export one raw table to a CSV file.
 
     Args:
         cursor: MySQL cursor.
         raw_csv_dir: Folder for the exported raw files.
         table: Table name.
-        label: Description of the rows shown in the message.
+        row_description: Description of the rows shown in the message.
         query: SQL query that reads the table.
     """
-    df = fetch_df(cursor, query)
-    path = os.path.join(raw_csv_dir, f'{table}.csv')
-    df.to_csv(path, index=False)
-    print(f'   Saved {len(df)} {label} to {path}')
+    table_data = fetch_dataframe(cursor, query)
+    csv_path = os.path.join(raw_csv_dir, f'{table}.csv')
+    table_data.to_csv(csv_path, index=False)
+    print(f'   Saved {len(table_data)} {row_description} to {csv_path}')
 
 
 def export_raw_data(cursor, raw_csv_dir):
@@ -35,5 +35,5 @@ def export_raw_data(cursor, raw_csv_dir):
     """
     print('2c. Exporting raw data to backend/csv/raw/...')
     os.makedirs(raw_csv_dir, exist_ok=True)
-    for table, label, query in RAW_EXPORTS:
-        export_table(cursor, raw_csv_dir, table, label, query)
+    for table, row_description, query in RAW_EXPORTS:
+        export_table(cursor, raw_csv_dir, table, row_description, query)

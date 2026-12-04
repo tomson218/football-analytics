@@ -19,14 +19,14 @@ router = APIRouter(prefix="/predict", tags=["predict"])
 SERVER_ERROR = {500: {"description": "Unexpected error, e.g. the model file or the database is unavailable."}}
 
 
-def example(body, extra=None):
+def example(example_body, extra_responses=None):
     """Build an OpenAPI `responses` entry with an example 200 body, for Swagger.
 
     Args:
-        body: Example response body.
-        extra: Additional responses to document.
+        example_body: Example response body.
+        extra_responses: Additional responses to document.
     """
-    return {200: {"content": {"application/json": {"example": body}}}, **SERVER_ERROR, **(extra or {})}
+    return {200: {"content": {"application/json": {"example": example_body}}}, **SERVER_ERROR, **(extra_responses or {})}
 
 
 def errors_as_http_500(endpoint):
@@ -39,8 +39,8 @@ def errors_as_http_500(endpoint):
     def wrapper(*args, **kwargs):
         try:
             return endpoint(*args, **kwargs)
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=str(e))
+        except Exception as error:
+            raise HTTPException(status_code=500, detail=str(error))
     return wrapper
 
 

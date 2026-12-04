@@ -7,26 +7,26 @@ from id_map import fetch_id_map
 INSERT_SQL = "INSERT INTO dim_country (country_code, name) VALUES (%s, %s)"
 
 
-def list_countries(df_elo):
+def list_countries(elo_ratings):
     """Return the distinct country codes of the Elo ratings and the leagues.
 
     Args:
-        df_elo: Elo ratings.
+        elo_ratings: Elo ratings.
     """
-    return list(dict.fromkeys([*df_elo['country'].dropna(), *DIVISION_TO_COUNTRY.values()]))
+    return list(dict.fromkeys([*elo_ratings['country'].dropna(), *DIVISION_TO_COUNTRY.values()]))
 
 
-def load_dim_country(cnx, cursor, df_elo):
+def load_dim_country(connection, cursor, elo_ratings):
     """STEP 5: Load dim_country from raw_eloRatings + league mapping.
 
     Args:
-        cnx: Open MySQL connection, used to commit.
+        connection: Open MySQL connection, used to commit.
         cursor: MySQL cursor.
-        df_elo: Elo ratings.
+        elo_ratings: Elo ratings.
     """
     print('5. Loading dim_country...')
-    countries = list_countries(df_elo)
-    cursor.executemany(INSERT_SQL, [(code, code) for code in countries])
-    cnx.commit()
+    countries = list_countries(elo_ratings)
+    cursor.executemany(INSERT_SQL, [(country_code, country_code) for country_code in countries])
+    connection.commit()
     print(f'   Loaded {len(countries)} countries.')
     return fetch_id_map(cursor, "SELECT c.country_id, c.country_code FROM dim_country AS c")

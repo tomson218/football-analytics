@@ -65,18 +65,18 @@ def build_date_record(day, season_name):
     )
 
 
-def load_dim_date(cnx, cursor, df_matches, date_to_season):
+def load_dim_date(connection, cursor, matches, date_to_season):
     """STEP 9: Load dim_date.
 
     Args:
-        cnx: Open MySQL connection, used to commit.
+        connection: Open MySQL connection, used to commit.
         cursor: MySQL cursor.
-        df_matches: Matches.
+        matches: Matches.
         date_to_season: Map of dates to season names.
     """
     print('9. Loading dim_date...')
-    days = each_day(*match_date_range(df_matches))
+    days = each_day(*match_date_range(matches))
     records = [build_date_record(day, date_to_season.get(day)) for day in days]
-    insert_in_batches(cnx, cursor, INSERT_SQL, records, BATCH_SIZE)
+    insert_in_batches(connection, cursor, INSERT_SQL, records, BATCH_SIZE)
     print(f'   Loaded {len(records)} dates.')
     return fetch_id_map(cursor, "SELECT dt.date_id, dt.full_date FROM dim_date AS dt")

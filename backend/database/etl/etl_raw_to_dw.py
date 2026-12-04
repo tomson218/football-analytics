@@ -32,7 +32,7 @@ from clean import clean
 from truncate_dw import truncate_dw_tables
 from load_dimensions import load_dimensions
 from load_fact_matches import load_fact_matches
-from fetch_df import fetch_df
+from fetch_dataframe import fetch_dataframe
 from export_raw import export_raw_data
 from export_dimensions import export_dimension_tables
 from print_summary import print_summary
@@ -44,16 +44,16 @@ def connect_to_dw():
     return mysql.connector.connect(**get_db_config(), use_pure=True)
 
 
-def extract(cnx, cursor):
+def extract(connection, cursor):
     """Load the raw CSV files into the raw_* tables.
 
     Args:
-        cnx: Open MySQL connection, used to commit.
+        connection: Open MySQL connection, used to commit.
         cursor: MySQL cursor.
     """
     print('2. Loading raw data from CSV to football_dw...')
-    load_raw_elo(cnx, cursor)
-    load_raw_matches(cnx, cursor)
+    load_raw_elo(connection, cursor)
+    load_raw_matches(connection, cursor)
 
 
 def read_raw_tables(cursor):
@@ -62,37 +62,37 @@ def read_raw_tables(cursor):
     Args:
         cursor: MySQL cursor.
     """
-    df_matches = fetch_df(cursor, "SELECT rm.* FROM raw_Matches AS rm")
-    df_elo = fetch_df(cursor, "SELECT re.date, re.club, re.country, re.elo FROM raw_eloRatings AS re")
-    return df_matches, df_elo
+    matches = fetch_dataframe(cursor, "SELECT rm.* FROM raw_Matches AS rm")
+    elo_ratings = fetch_dataframe(cursor, "SELECT re.date, re.club, re.country, re.elo FROM raw_eloRatings AS re")
+    return matches, elo_ratings
 
 
-def load(cnx, cursor, df_matches, df_elo):
+def load(connection, cursor, matches, elo_ratings):
     """Load the dimensions, then the fact table that references them.
 
     Args:
-        cnx: Open MySQL connection, used to commit.
+        connection: Open MySQL connection, used to commit.
         cursor: MySQL cursor.
-        df_matches: Matches.
-        df_elo: Elo ratings.
+        matches: Matches.
+        elo_ratings: Elo ratings.
     """
-    dimension_maps = load_dimensions(cnx, cursor, df_matches, df_elo)
-    load_fact_matches(cnx, cursor, df_matches, dimension_maps)
+    dimension_maps = load_dimensions(connection, cursor, matches, elo_ratings)
+    load_fact_matches(connection, cursor, matches, dimension_maps)
 
 
-def run_etl(cnx, cursor):
+def run_etl(connection, cursor):
     """Run all ETL steps in order.
 
     Args:
-        cnx: Open MySQL connection, used to commit.
+        connection: Open MySQL connection, used to commit.
         cursor: MySQL cursor.
     """
-    truncate_raw_tables(cnx, cursor)
-    extract(cnx, cursor)
+    truncate_raw_tables(connection, cursor)
+    extract(connection, cursor)
     export_raw_data(cursor, RAW_CSV_DIR)
-    df_matches, df_elo = clean(*read_raw_tables(cursor))
-    truncate_dw_tables(cnx, cursor)
-    load(cnx, cursor, df_matches, df_elo)
+    matches, elo_ratings = clean(*read_raw_tables(cursor))
+    truncate_dw_tables(connection, cursor)
+    load(connection, cursor, matches, elo_ratings)
     export_dimension_tables(cursor, CLEAN_CSV_DIR)
     print_summary(cursor)
 
@@ -106,11 +106,11 @@ def print_completion():
 
 def main():
     """Connect to the database and run the ETL."""
-    cnx = connect_to_dw()
-    cursor = cnx.cursor()
-    run_etl(cnx, cursor)
+    connection = connect_to_dw()
+    cursor = connection.cursor()
+    run_etl(connection, cursor)
     cursor.close()
-    cnx.close()
+    connection.close()
     print_completion()
 
 

@@ -17,17 +17,17 @@ def build_division_record(division):
     return division, f'Division {division}', country_code, country_code
 
 
-def load_dim_division(cnx, cursor, df_matches):
+def load_dim_division(connection, cursor, matches):
     """STEP 6: Load dim_division.
 
     Args:
-        cnx: Open MySQL connection, used to commit.
+        connection: Open MySQL connection, used to commit.
         cursor: MySQL cursor.
-        df_matches: Matches.
+        matches: Matches.
     """
     print('6. Loading dim_division...')
-    divisions = df_matches['Division'].dropna().unique()
+    divisions = matches['Division'].dropna().unique()
     cursor.executemany(INSERT_SQL, [build_division_record(division) for division in divisions])
-    cnx.commit()
+    connection.commit()
     print(f'   Loaded {len(divisions)} divisions.')
     return fetch_id_map(cursor, "SELECT dv.division_id, dv.division_code FROM dim_division AS dv")

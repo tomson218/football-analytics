@@ -11,7 +11,7 @@ The Pydantic models are the only source of API types. Never write API types or s
 2. **Service**: put the logic in `backend/api/services/`. Read data through a view (see the `add-view` skill).
 3. **Router**: keep `backend/api/routers/predict.py` thin. Every endpoint needs `response_model`, `summary`, an example response and `@errors_as_http_500`.
    - The docstring is shown in Swagger. Put `Args:` after a `\f` line, so it is not shown there.
-4. **Model features**: if the 6 features change, also update `FEATURE_COLS_6` and retrain. Never reorder that list without retraining.
+4. **Model features**: if the 6 features change, also update `FEATURE_COLUMNS_6` and retrain. Never reorder that list without retraining.
 5. **Generate**, in this order:
 
    ```bash

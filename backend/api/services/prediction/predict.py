@@ -5,7 +5,7 @@ CatBoost works with raw data — no scaler is needed.
 """
 import pandas as pd
 from typing import Dict, Any
-from common.constants import FEATURE_COLS_6
+from common.constants import FEATURE_COLUMNS_6
 from .load_model import get_model
 
 
@@ -15,8 +15,8 @@ def predict_probability(features: Dict[str, float]) -> float:
     Args:
         features: Values of the 6 model features by name.
     """
-    X = pd.DataFrame([features], columns=FEATURE_COLS_6)
-    return float(get_model().predict_proba(X)[0][1])
+    model_input = pd.DataFrame([features], columns=FEATURE_COLUMNS_6)
+    return float(get_model().predict_proba(model_input)[0][1])
 
 
 def implied_probability(odds: float) -> float:
@@ -28,14 +28,14 @@ def implied_probability(odds: float) -> float:
     return 1.0 / odds
 
 
-def is_value_bet(probability: float, implied: float) -> bool:
+def is_value_bet(model_probability: float, odds_probability: float) -> bool:
     """Tell whether the model gives a higher probability than the odds imply.
 
     Args:
-        probability: Probability predicted by the model.
-        implied: Probability implied by the odds.
+        model_probability: Probability predicted by the model.
+        odds_probability: Probability implied by the odds.
     """
-    return probability > implied
+    return model_probability > odds_probability
 
 
 def predict_home_no_lose(features: Dict[str, float]) -> Dict[str, Any]:
@@ -49,11 +49,11 @@ def predict_home_no_lose(features: Dict[str, float]) -> Dict[str, Any]:
     Returns:
         Dictionary with: probability (float), implied_probability (float), is_value_bet (bool)
     """
-    probability = predict_probability(features)
-    implied = implied_probability(features['OddHome'])
+    model_probability = predict_probability(features)
+    odds_probability = implied_probability(features['OddHome'])
 
     return {
-        'probability': round(probability, 4),
-        'implied_probability': round(implied, 4),
-        'is_value_bet': is_value_bet(probability, implied),
+        'probability': round(model_probability, 4),
+        'implied_probability': round(odds_probability, 4),
+        'is_value_bet': is_value_bet(model_probability, odds_probability),
     }

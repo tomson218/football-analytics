@@ -2,15 +2,15 @@ import { useFeatureImportance } from '@/api/queries/use-feature-importance';
 import { isDefined } from '@/lib/utils';
 import type { FieldProps } from '@/types/field-props';
 
-export function ImportanceBadge({ name }: FieldProps) {
+export function ImportanceBadge({ fieldName }: FieldProps) {
   const { data: importance } = useFeatureImportance();
-  const percent = importance?.[name];
+  const importancePercent = importance?.[fieldName];
 
-  const hasImportance = isDefined(percent);
+  const hasImportance = isDefined(importancePercent);
 
   return hasImportance ? (
     <span className="text-[10px] font-medium text-indigo-500 bg-indigo-50 px-1.5 py-0.5 rounded">
-      {percent}%
+      {importancePercent}%
     </span>
   ) : null;
 }

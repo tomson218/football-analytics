@@ -16,12 +16,12 @@ def print_header(title, width):
     print('=' * width)
 
 
-def save_json(data, path):
+def save_json(content, json_path):
     """Save data to a JSON file.
 
     Args:
-        data: Data to save.
-        path: Path of the file.
+        content: Data to save.
+        json_path: Path of the file.
     """
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
+    with open(json_path, "w", encoding="utf-8") as file:
+        json.dump(content, file, indent=2, ensure_ascii=False)
