@@ -8,10 +8,10 @@ import { z } from 'zod';
  * Size of the data warehouse.
  */
 export const zDataStatsResponse = z.object({
-  total_matches: z.int(),
-  total_leagues: z.int(),
-  season_start: z.string(),
-  season_end: z.string(),
+    total_matches: z.int(),
+    total_leagues: z.int(),
+    season_start: z.string(),
+    season_end: z.string(),
 });
 
 /**
@@ -20,12 +20,12 @@ export const zDataStatsResponse = z.object({
  * Importance of each feature of the production model, in percent.
  */
 export const zFeatureImportanceResponse = z.object({
-  odd_home: z.number(),
-  odd_away: z.number(),
-  max_home: z.number(),
-  max_draw: z.number(),
-  max_away: z.number(),
-  handi_size: z.number(),
+    odd_home: z.number(),
+    odd_away: z.number(),
+    max_home: z.number(),
+    max_draw: z.number(),
+    max_away: z.number(),
+    handi_size: z.number(),
 });
 
 /**
@@ -34,11 +34,11 @@ export const zFeatureImportanceResponse = z.object({
  * Test metrics of the production model.
  */
 export const zModelMetricsResponse = z.object({
-  model_name: z.string(),
-  features_count: z.int(),
-  test_auc: z.number(),
-  test_accuracy: z.number(),
-  test_f1: z.number(),
+    model_name: z.string(),
+    features_count: z.int(),
+    test_auc: z.number(),
+    test_accuracy: z.number(),
+    test_f1: z.number(),
 });
 
 /**
@@ -53,12 +53,12 @@ export const zModelMetricsResponse = z.object({
  * HandiSize is the Asian Handicap value, typically between -3.5 and 2.8.
  */
 export const zOddsPredictionRequest = z.object({
-  odd_home: z.number().gte(1.04).lte(26.13),
-  odd_away: z.number().gte(1.08).lte(41.22),
-  max_home: z.number().gte(1.06).lte(35),
-  max_draw: z.number().gte(2.2).lte(24),
-  max_away: z.number().gte(1.1).lte(65),
-  handi_size: z.number().gte(-3.5).lte(2.8),
+    odd_home: z.number().gte(1.04).lte(26.13),
+    odd_away: z.number().gte(1.08).lte(41.22),
+    max_home: z.number().gte(1.06).lte(35),
+    max_draw: z.number().gte(2.2).lte(24),
+    max_away: z.number().gte(1.1).lte(65),
+    handi_size: z.number().gte(-3.5).lte(2.8),
 });
 
 /**
@@ -67,7 +67,7 @@ export const zOddsPredictionRequest = z.object({
  * Response from HomeNoLose prediction.
  */
 export const zOddsPredictionResponse = z.object({
-  probability: z.number(),
-  implied_probability: z.number(),
-  is_value_bet: z.boolean(),
+    probability: z.number(),
+    implied_probability: z.number(),
+    is_value_bet: z.boolean(),
 });
