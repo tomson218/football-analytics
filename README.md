@@ -287,6 +287,19 @@ football-analytics/
 └── README.md
 ```
 
+## Roadmap
+
+- [x] **ETL**: load the Kaggle CSV files into raw tables, clean them and fill the warehouse
+- [x] **Data warehouse**: MySQL star schema with five dimensions, `fact_matches` and views
+- [x] **Statistical analysis**: statistics and charts of results, odds and Elo ratings
+- [x] **Machine learning**: CatBoost models that predict whether the home team avoids defeat
+- [x] **Frontend**: React app that sends odds to the API and shows the prediction
+- [x] **Unit tests**: pytest for the backend, Vitest for the frontend
+- [ ] **Integration tests**: the ETL and the API against a real MySQL database
+- [ ] **End-to-end tests**: the prediction form in a browser, from input to result
+- [x] **Docker**: `docker compose` for the database, API and web app
+- [x] **CI/CD**: GitHub Actions checks every pull request and publishes the images
+
 ## License
 
 The code is released under the [MIT](LICENSE) license. The [Club Football Match Data (2000–2025)](https://www.kaggle.com/datasets/adamgbor/club-football-match-data-2000-2025) dataset is the work of Adam Gábor and is also released under the MIT license.
