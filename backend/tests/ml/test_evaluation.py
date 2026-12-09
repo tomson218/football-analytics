@@ -4,7 +4,7 @@ test_evaluation.py — Tests of the evaluation (ml).
 import numpy as np
 import pytest
 from plot_training_curves import label_offsets
-from testing import build_sample, choose_sample, class_names, compute_metrics, verdicts
+from testing import build_sample, choose_sample, class_names, compute_metrics
 from common.constants import FEATURE_COLUMNS_BASE
 
 
@@ -27,13 +27,6 @@ def test_compute_metrics_of_useless_predictions():
 def test_class_names():
     result = class_names([1, 0])
     expected = ['HomeNoLose', 'AwayWin']
-
-    assert result == expected
-
-
-def test_verdicts():
-    result = verdicts(['HomeNoLose', 'AwayWin'], ['HomeNoLose', 'HomeNoLose'])
-    expected = ['CORRECT', 'ERROR']
 
     assert result == expected
 

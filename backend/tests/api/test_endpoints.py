@@ -4,7 +4,7 @@ test_endpoints.py — Tests of the endpoints (api).
 import pytest
 from fastapi.testclient import TestClient
 from api.main import app
-from api.routers import predict as predict_router
+from api.services.prediction import data_stats as data_stats_service
 
 VALID_ODDS = {'odd_home': 1.85, 'odd_away': 4.2, 'max_home': 1.92, 'max_draw': 3.6, 'max_away': 4.4, 'handi_size': -0.5}
 LIMITS = {
@@ -126,7 +126,7 @@ def test_models_comparison_has_three_models():
 
 def test_data_stats_come_from_the_database(monkeypatch):
     data_stats = {'total_matches': 8621, 'total_leagues': 5, 'season_start': '2020/21', 'season_end': '2024/25'}
-    monkeypatch.setattr(predict_router, '_get_data_stats', lambda: data_stats)
+    monkeypatch.setattr(data_stats_service, 'get_data_stats', lambda: data_stats)
 
     result = client.get('/predict/data-stats').json()
     expected = data_stats
@@ -138,7 +138,7 @@ def test_unexpected_error_is_returned_as_http_500(monkeypatch):
     def fail():
         raise ConnectionError('database is down')
 
-    monkeypatch.setattr(predict_router, '_get_data_stats', fail)
+    monkeypatch.setattr(data_stats_service, 'get_data_stats', fail)
 
     response = client.get('/predict/data-stats')
 

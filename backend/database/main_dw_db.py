@@ -20,25 +20,14 @@ from views import VIEWS
 
 
 def create_database(cursor):
-    """Create the data warehouse database if it doesn't exist and select it.
-
-    Args:
-        cursor: MySQL cursor.
-    """
+    """Create the data warehouse database if it doesn't exist and select it."""
     cursor.execute(f"CREATE DATABASE IF NOT EXISTS {DB_NAME} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;")
     cursor.execute(f"USE {DB_NAME};")
     print(f"Data warehouse database '{DB_NAME}' is ready.")
 
 
 def create_object(cursor, object_type, position, create_sql):
-    """Create one table or view; report a failure without stopping.
-
-    Args:
-        cursor: MySQL cursor.
-        object_type: What is created: "table" or "view".
-        position: Position in the list, shown in the message.
-        create_sql: SQL statement that creates the object.
-    """
+    """Create one table or view; report a failure without stopping."""
     try:
         cursor.execute(create_sql)
         print(f"[+] {object_type.capitalize()} {position} created successfully.")
@@ -47,23 +36,13 @@ def create_object(cursor, object_type, position, create_sql):
 
 
 def create_objects(cursor, object_type, create_statements):
-    """Create all tables or all views.
-
-    Args:
-        cursor: MySQL cursor.
-        object_type: What is created: "table" or "view".
-        create_statements: SQL statements.
-    """
+    """Create all tables or all views."""
     for position, create_sql in enumerate(create_statements, 1):
         create_object(cursor, object_type, position, create_sql)
 
 
 def create_schema(cursor):
-    """Create the database with its tables and views.
-
-    Args:
-        cursor: MySQL cursor.
-    """
+    """Create the database with its tables and views."""
     create_database(cursor)
     create_objects(cursor, "table", TABLES)
     create_objects(cursor, "view", VIEWS)

@@ -38,11 +38,7 @@ STATEMENTS = [
 
 
 def constraint_name(statement):
-    """Return the name in `ALTER TABLE t ADD CONSTRAINT name ...`.
-
-    Args:
-        statement: SQL statement.
-    """
+    """Return the name in `ALTER TABLE t ADD CONSTRAINT name ...`."""
     return statement.split()[5]
 
 

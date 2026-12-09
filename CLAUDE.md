@@ -75,9 +75,8 @@ Multi-step procedures are in `.claude/skills/`: `change-api`, `change-schema`, `
 ## Conventions
 
 - Code, comments and docs are in English.
-- Compound conditions (`and`, `or`, `&&`, `||`): give each condition its own small helper, then combine the helpers.
-- Name helpers as positive predicates: `is_valid`, `has_elo` (Python) or `isDefined` (TypeScript), never `is_not_valid` or `isInvalid`.
-- A function does one thing only. If it does more (for example computes, prints and saves), move each job into a helper and let the function only call them in order.
+- Name boolean helpers and variables as positive predicates: `is_valid`, `has_elo` (Python) or `isDefined` (TypeScript), never `is_not_valid` or `isInvalid`.
+- Backend: keep the code simple and direct. A function may do a few related steps (a script's `main()` runs the whole script in order, with short comments). Write a separate helper only when it is reused, tested or makes the code clearly easier to read; don't split code into one-line helpers.
 - **WARNING: never use `import * as X`** (such as `import * as React`). Import the specific hook, function or type: `import { useState, type ReactNode } from 'react'`. ESLint reports this as a warning.
 - **WARNING: no complex conditions in JSX.** A simple ternary on a variable is fine (`{isOpen ? <A /> : <B />}`). Put anything with `&&`, `||`, a comparison or a call into a named variable above the `return` (`const isInRange = isAboveMin && isBelowMax`). Never nest ternaries. ESLint reports these as warnings.
 - Prefer semantic HTML5 tags (`header`, `section`, `article`, `footer`, `nav`, `ul`, `fieldset`, `hgroup`, headings) over `div`. Use `div` only for layout with no meaning, or where HTML requires it (grouping `dt`/`dd` in a `dl`).
@@ -85,19 +84,18 @@ Multi-step procedures are in `.claude/skills/`: `change-api`, `change-schema`, `
 - Frontend-only types live in `frontend/src/types/`, one per file. Only the props of a single component may stay in its file.
 - Custom hooks, one per file, named `use-something.ts`: hooks that read data go in `frontend/src/api/queries/`, hooks that send data in `frontend/src/api/mutations/`, all others in `frontend/src/hooks/`.
 - Prettier formats the frontend; do not format it by hand.
-- **Readable names are a priority.** Every variable, parameter, constant and function says what it holds or does, in full words: `matches`, not `df`; `connection`, not `cnx`; `column`, not `col`; `test_features`, not `X_test`. No single letters and no generic `data`, `result` or `value` when a specific name exists. Only SQL table aliases are short.
-- **WARNING: `_` is not allowed as a name**, in any form (`for _, _, x in ...`, `for _, row in ...`, `_, y = ...`). Use a `NamedTuple` with named fields, take only what you need (`table.to_dict('records')`), or give the variable a real name.
+- Use clear names that say what a variable holds (`matches`, `connection`, `column`). In the backend the usual short names of the libraries are fine (`df`, `X_train`, `y_test`), and so are short loop variables in a one-line comprehension.
 - Tests: pytest in `backend/tests/`, Vitest next to the tested file (`Name.test.tsx`). **Never use Jest or any package with Jest in its name**, including `@testing-library/jest-dom`.
-- Every test stores the outcome in `result` and the correct value in `expected`, and compares them in one assertion. These two names are the exception to the rule about generic names. With `parametrize` or `it.each`, `expected` is a parameter. Mocked or invalid input belongs above `result`.
+- Every test stores the outcome in `result` and the correct value in `expected`, and compares them in one assertion. These two names are fine although they are generic. With `parametrize` or `it.each`, `expected` is a parameter. Mocked or invalid input belongs above `result`.
 - Frontend tests are grouped with `describe`: the outer one names the component or function, nested ones the situation.
 - Test functions need no docstring; their name says what is tested. Test modules do.
 - A new function or component comes with its tests; a fixed bug with a test that fails without the fix.
 - Delete unused code instead of keeping it.
-- KISS and YAGNI: do not add a file, component, parameter or option that only one short caller needs; inline it. No checks for situations that cannot happen. The rules above still apply (named conditions, one job per function).
+- KISS and YAGNI: do not add a file, component, parameter or option that only one short caller needs; inline it. No checks for situations that cannot happen.
 - The warehouse is a star schema: only `fact_matches` has foreign keys, and each one points to a dimension. Never link a dimension to another dimension; store the attributes it needs in the dimension itself.
 - Primary and foreign keys are named `name_id` (`country_id`, `home_team_id`), never `name_key`.
 - Schema changes need a script in `backend/database/migrations/` for existing databases.
-- Every Python function has a docstring with a description and an `Args:` entry for each parameter. The documentation site is built from them with MkDocs and mkdocstrings. After changing functions, run `ruff check backend` (missing descriptions) and `mkdocs build --strict` (parameters that do not exist) from the repository root. A new top-level package needs a page in `docs/python/` and an entry in `mkdocs.yml`.
+- Python functions have a short docstring that says what they do. Add an `Args:` section only when the parameters need explaining, and then list all of them. The documentation site is built from the docstrings with MkDocs and mkdocstrings. After changing functions, run `ruff check backend` (an `Args:` section that misses a parameter) and `mkdocs build --strict` (parameters that do not exist) from the repository root. A new top-level package needs a page in `docs/python/` and an entry in `mkdocs.yml`.
 - No blank lines between import statements in Python.
 - Read queries: first write a view in `backend/database/views/`, then use it with `SELECT v.* FROM v_... AS v`; no inline joins or aggregates in Python. Each use has its own view when it reads different fields; uses that read the same fields share one view.
 - SQL aliases: every table and every expression (`COUNT`, `SUM`, `AVG`, `CASE`...) has an alias with `AS`, and every column is prefixed with its table alias. Use the same table alias everywhere: `f` fact_matches, `dt` dim_date, `dv` dim_division, `ht`/`at` home/away dim_team, `t` dim_team, `s` dim_season, `c` dim_country, `rm` raw_Matches, `re` raw_eloRatings, `v` views.

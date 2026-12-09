@@ -5,12 +5,7 @@ from common.constants import DIMENSION_TABLES, FACT_TABLES
 
 
 def truncate_dw_tables(connection, cursor):
-    """Truncate old DW tables (restart).
-
-    Args:
-        connection: Open MySQL connection, used to commit.
-        cursor: MySQL cursor.
-    """
+    """Truncate old DW tables (restart)."""
     print('4. Truncating old DW tables...')
     cursor.execute("SET FOREIGN_KEY_CHECKS = 0")
     for table in FACT_TABLES + DIMENSION_TABLES:

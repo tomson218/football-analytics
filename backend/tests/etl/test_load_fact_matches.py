@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from load_fact_matches import (
-    COLUMNS, INSERT_SQL, MEASURES, build_fact_record, build_fact_records, has_all_ids, load_batches,
+    COLUMNS, INSERT_SQL, MEASURES, build_fact_record, build_fact_records, load_batches,
     parse_match_date, safe_float, safe_int, safe_str,
 )
 
@@ -34,13 +34,6 @@ def test_safe_conversions(convert, value, expected):
     result = convert(value)
 
     assert result == expected
-
-
-@pytest.mark.parametrize(('dimension_ids', 'expected'), [((1, 2), True), ((1, None), False), ((0, 1), True)])
-def test_has_all_ids_accepts_zero_but_not_none(dimension_ids, expected):
-    result = has_all_ids(dimension_ids)
-
-    assert result is expected
 
 
 @pytest.mark.parametrize(('match_date', 'expected'), [('2024-01-06', date(2024, 1, 6)), ('not a date', None), (None, None)])

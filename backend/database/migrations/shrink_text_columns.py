@@ -22,13 +22,7 @@ COLUMNS = [
 
 
 def build_change(table, column, definition):
-    """Return the (name, SQL) pair that changes one column.
-
-    Args:
-        table: Table name.
-        column: Column name.
-        definition: New type of the column, with NOT NULL if it is required.
-    """
+    """Return the (name, SQL) pair that changes one column."""
     return f"{table}.{column}: {definition}", f"ALTER TABLE {table} MODIFY COLUMN {column} {definition}"
 
 

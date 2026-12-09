@@ -20,7 +20,7 @@ def test_first_season_year(first_date, expected):
 
 @pytest.mark.parametrize(('year', 'expected'), [(2020, '2020/21'), (1999, '1999/00'), (2008, '2008/09')])
 def test_season_name(year, expected):
-    result = build_season(year).name
+    result = build_season(year)['name']
 
     assert result == expected
 
@@ -29,8 +29,8 @@ def test_season_lasts_from_august_to_june():
     season = build_season(2023)
 
     result = (
-        (season.start_year, season.end_year),
-        (season.start_date, season.end_date),
+        (season['start_year'], season['end_year']),
+        (season['start_date'], season['end_date']),
     )
     expected = (
         (2023, 2024),
@@ -43,7 +43,7 @@ def test_season_lasts_from_august_to_june():
 def test_generate_seasons_covers_every_year():
     seasons = generate_seasons(date(2020, 9, 1), date(2022, 12, 1))
 
-    result = [season.name for season in seasons]
+    result = [season['name'] for season in seasons]
     expected = ['2020/21', '2021/22', '2022/23']
 
     assert result == expected

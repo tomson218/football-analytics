@@ -9,14 +9,7 @@ from dim_date import load_dim_date
 
 
 def load_dimensions(connection, cursor, matches, elo_ratings):
-    """Load all 5 dimensions and return their id maps.
-
-    Args:
-        connection: Open MySQL connection, used to commit.
-        cursor: MySQL cursor.
-        matches: Matches.
-        elo_ratings: Elo ratings.
-    """
+    """Load all 5 dimensions and return their id maps."""
     country_code_to_id = load_dim_country(connection, cursor, elo_ratings)
     division_code_to_id = load_dim_division(connection, cursor, matches)
     team_to_id = load_dim_team(connection, cursor, elo_ratings, matches)

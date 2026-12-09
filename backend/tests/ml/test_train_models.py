@@ -2,7 +2,7 @@
 test_train_models.py — Tests of the train models (ml).
 """
 import numpy as np
-from train_models import MODELS, Split, best_cv_auc, build_comparison_row, build_full_results, select_features, sorted_importance, to_native
+from train_models import MODELS, best_cv_auc, build_comparison_row, build_full_results, select_features, sorted_importance, to_native
 from common.constants import FEATURE_COLUMNS_BASE
 
 MODEL_RESULT = {
@@ -44,18 +44,9 @@ def test_to_native_converts_numpy_numbers():
 
 def test_select_features_follows_the_given_order():
     row = np.arange(len(FEATURE_COLUMNS_BASE)).reshape(1, -1)
-    splits = {'train': Split(row, np.array([1]))}
 
-    selected = select_features(splits, ['OddHome', 'HomeElo'])
-
-    result = (
-        selected['train'].features.tolist(),
-        selected['train'].target.tolist(),
-    )
-    expected = (
-        [[FEATURE_COLUMNS_BASE.index('OddHome'), FEATURE_COLUMNS_BASE.index('HomeElo')]],
-        [1],
-    )
+    result = select_features(row, ['OddHome', 'HomeElo']).tolist()
+    expected = [[FEATURE_COLUMNS_BASE.index('OddHome'), FEATURE_COLUMNS_BASE.index('HomeElo')]]
 
     assert result == expected
 
@@ -95,7 +86,7 @@ def test_full_results_have_a_summary_of_every_model():
 
 
 def test_every_model_is_saved_to_a_different_file():
-    suffixes = [model.file_suffix for model in MODELS]
+    suffixes = [suffix for features, name, suffix in MODELS]
 
     result = len(set(suffixes)) == len(suffixes) == 3
     expected = True

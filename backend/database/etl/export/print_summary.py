@@ -5,11 +5,7 @@ from common.constants import DIMENSION_TABLES, FACT_TABLES, RAW_TABLES
 
 
 def print_summary(cursor):
-    """STEP 12: Data warehouse summary.
-
-    Args:
-        cursor: MySQL cursor.
-    """
+    """STEP 12: Data warehouse summary."""
     print('\n=== DATA WAREHOUSE SUMMARY ===')
     for table in DIMENSION_TABLES + FACT_TABLES + RAW_TABLES:
         cursor.execute(f"SELECT COUNT(*) AS records FROM {table} AS t")

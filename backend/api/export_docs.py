@@ -44,9 +44,6 @@ def inline_refs(openapi_spec):
     Replace every {"$ref": "#/components/schemas/X"} with the schema itself.
     Swagger UI cannot resolve these refs when index.html is opened from disk
     (file:// URL), so the embedded copy carries the schemas inline.
-
-    Args:
-        openapi_spec: OpenAPI spec.
     """
     schemas = openapi_spec["components"]["schemas"]
 
@@ -67,21 +64,13 @@ def build_spec():
 
 
 def write_openapi_json(openapi_spec):
-    """Save the spec to docs/api/openapi.json.
-
-    Args:
-        openapi_spec: OpenAPI spec.
-    """
+    """Save the spec to docs/api/openapi.json."""
     spec_json = json.dumps(openapi_spec, indent=2, ensure_ascii=False)
     (API_DOCS_DIR / "openapi.json").write_text(spec_json + "\n", encoding="utf-8")
 
 
 def write_swagger_page(openapi_spec):
-    """Save a standalone Swagger page to docs/api/index.html.
-
-    Args:
-        openapi_spec: OpenAPI spec.
-    """
+    """Save a standalone Swagger page to docs/api/index.html."""
     page_spec = json.dumps(inline_refs(openapi_spec), ensure_ascii=False)
     html_page = HTML.format(title=openapi_spec["info"]["title"], spec=page_spec)
     (API_DOCS_DIR / "index.html").write_text(html_page, encoding="utf-8")
