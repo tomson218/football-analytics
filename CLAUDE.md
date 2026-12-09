@@ -102,7 +102,7 @@ Multi-step procedures are in `.claude/skills/`: `change-api`, `change-schema`, `
 - Shared constants belong in `backend/common/constants.py`: paths, domain values, column lists, colors, ML settings. A module keeps only its own SQL and constants that reference its functions.
 - Python modules start with a docstring: `file.py — purpose`.
 - API: routers stay thin; logic goes in `api/services/`.
-- Frontend: React Query for server state, Zod with React Hook Form for forms, `@/` imports, 2 spaces for indentation.
+- Frontend: React Query for server state, Zod with React Hook Form for forms, `@/` imports, 4 spaces for indentation (Prettier).
 - JSON fields and form fields are snake_case, as in the backend models.
 - Row order matters: the random split depends on the `ORDER BY` of `v_matches_ml`. Do not change it without retraining, or training rows leak into the test set.
 - Feature order matters: models are trained on arrays without column names, so always build inputs with `FEATURE_COLUMNS_*`.

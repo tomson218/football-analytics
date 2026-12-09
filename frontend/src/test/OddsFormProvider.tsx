@@ -4,11 +4,11 @@ import { useOddsForm } from '@/hooks/use-odds-form';
 import { QueryProvider } from './QueryProvider';
 
 export function OddsFormProvider({ children }: { children: ReactNode }) {
-  const oddsForm = useOddsForm();
+    const oddsForm = useOddsForm();
 
-  return (
-    <QueryProvider>
-      <FormProvider {...oddsForm}>{children}</FormProvider>
-    </QueryProvider>
-  );
+    return (
+        <QueryProvider>
+            <FormProvider {...oddsForm}>{children}</FormProvider>
+        </QueryProvider>
+    );
 }

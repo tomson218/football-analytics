@@ -1,3 +1,3 @@
 export interface ProbabilityProps {
-  probability: number;
+    probability: number;
 }
