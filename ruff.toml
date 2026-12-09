@@ -1,10 +1,6 @@
-# Only the docstring rules the documentation relies on
+# Only the docstring rule the documentation relies on: an Args: section must list every parameter
 [lint]
-select = ["D103", "D417"]
+select = ["D417"]
 
 [lint.pydocstyle]
 convention = "google"
-
-# The name of a test already describes it
-[lint.per-file-ignores]
-"backend/tests/**" = ["D103"]

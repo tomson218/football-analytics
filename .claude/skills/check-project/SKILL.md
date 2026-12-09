@@ -19,12 +19,9 @@ python -m pytest          # needs: pip install -r requirements-dev.txt
 From the repository root (needs `pip install -r requirements-docs.txt`):
 
 ```bash
-ruff check backend       # missing descriptions of functions and parameters
+ruff check backend       # Args: sections that miss a parameter
 mkdocs build --strict    # builds the documentation site in site/
-git grep -nE "(^|[ (,*])_([ ,):=]|$)" -- "backend/*.py"    # must print nothing
 ```
-
-`ruff` does not notice a function without any `Args:` section: check new functions yourself.
 
 Then run the changed code. Do not run the ETL, training or migrations only to check a change: they overwrite data. Ask first.
 

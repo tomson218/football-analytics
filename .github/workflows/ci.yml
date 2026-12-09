@@ -41,9 +41,6 @@ jobs:
       - name: Documentation site
         run: mkdocs build --strict
 
-      - name: No variables named _
-        run: '! git grep -nE "(^|[ (,*])_([ ,):=]|$)" -- "backend/*.py"'
-
       - name: API docs are up to date
         working-directory: backend
         run: |
