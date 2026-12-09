@@ -1,5 +1,5 @@
 """
-load_raw_matches.py — Load Matches.csv → raw_Matches (DW) with filter.
+load_raw_matches.py — Load raw_Matches.csv -> raw_Matches (DW), only the top leagues and the date range.
 """
 import os
 import pandas as pd
@@ -12,47 +12,22 @@ INSERT_SQL = (
 )
 
 
-def is_top_league(matches):
-    """Return a mask of the matches played in the configured leagues.
-
-    Args:
-        matches: Matches.
-    """
-    return matches['Division'].isin(TOP_LEAGUES)
+def filter_matches(matches):
+    """Keep only the matches of TOP_LEAGUES played between START_DATE and END_DATE."""
+    in_top_league = matches['Division'].isin(TOP_LEAGUES)
+    in_date_range = matches['MatchDate'].between(START_DATE, END_DATE)
+    return matches[in_top_league & in_date_range]
 
 
-def is_in_date_range(matches):
-    """Return a mask of the matches played in the configured date range.
-
-    Args:
-        matches: Matches.
-    """
-    return matches['MatchDate'].between(START_DATE, END_DATE)
-
-
-def read_matches():
-    """Read the matches of the top leagues from the configured date range."""
-    matches = pd.read_csv(os.path.join(RAW_CSV_DIR, 'raw_Matches.csv'))
-    return matches[is_top_league(matches) & is_in_date_range(matches)]
-
-
-def to_sql_rows(dataframe):
-    """Rows as lists, with NaN replaced by None for mysql.connector.
-
-    Args:
-        dataframe: DataFrame to convert.
-    """
-    return dataframe.astype(object).where(dataframe.notna(), None).values.tolist()
+def to_sql_rows(df):
+    """Rows as lists, NaN replaced by None (mysql.connector doesn't accept NaN)."""
+    return df.astype(object).where(df.notna(), None).values.tolist()
 
 
 def load_raw_matches(connection, cursor):
-    """Load Matches.csv → raw_Matches (DW) with filter: top leagues + dates.
-
-    Args:
-        connection: Open MySQL connection, used to commit.
-        cursor: MySQL cursor.
-    """
+    """Load raw_Matches.csv into raw_Matches."""
     print('   2b. Loading Matches.csv -> raw_Matches (DW)...')
-    rows = to_sql_rows(read_matches())
+    matches = pd.read_csv(os.path.join(RAW_CSV_DIR, 'raw_Matches.csv'))
+    rows = to_sql_rows(filter_matches(matches))
     insert_in_batches(connection, cursor, INSERT_SQL, rows, BATCH_SIZE)
     print(f'   Loaded {len(rows)} matches to raw_Matches (DW).')

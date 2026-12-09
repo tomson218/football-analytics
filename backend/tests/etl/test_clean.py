@@ -4,43 +4,28 @@ test_clean.py — Tests of the clean (etl).
 import numpy as np
 import pandas as pd
 import pytest
-from clean import clean_elo, clean_form, clean_odds, clean_probabilities, is_at_least, is_within, replace_invalid, rounded_mean
+from common.constants import MATCH_STATS_COLUMNS
+from clean import clean_elo, clean_form, clean_match_stats, clean_odds, clean_probabilities
 
 
-@pytest.mark.parametrize(('value', 'expected'), [(0, True), (9, True), (-1, False), (10, False), (np.nan, False)])
-def test_is_within_includes_both_limits_and_rejects_missing_values(value, expected):
-    result = is_within(0, 9)(pd.Series([value])).item()
+def test_clean_match_stats_fills_missing_values_with_the_rounded_mean():
+    matches = pd.DataFrame({column: [1.0, 2.0, 2.0, np.nan] for column in MATCH_STATS_COLUMNS})
 
-    assert result == expected
+    clean_match_stats(matches)
 
-
-@pytest.mark.parametrize(('value', 'expected'), [(1.0, True), (1.5, True), (0.99, False), (np.nan, False)])
-def test_is_at_least_includes_the_limit_and_rejects_missing_values(value, expected):
-    result = is_at_least(1.0)(pd.Series([value])).item()
+    result = matches['HomeShots'].tolist()
+    expected = [1, 2, 2, 2]
 
     assert result == expected
 
 
-def test_rounded_mean_returns_an_integer():
-    result = (
-        rounded_mean(pd.Series([1, 2, 2])),
-        isinstance(rounded_mean(pd.Series([1.4])), int),
-    )
-    expected = (
-        2,
-        True,
-    )
+@pytest.mark.parametrize(('value', 'expected'), [(0.0, 0), (9.0, 9), (np.nan, 5)])
+def test_clean_form_keeps_valid_points_and_fills_missing_ones_with_the_rounded_mean(value, expected):
+    matches = pd.DataFrame({'Form3Home': [4.0, 6.0, value]})
 
-    assert result == expected
+    clean_form(matches, ['Form3Home'], max_points=9)
 
-
-def test_replace_invalid_keeps_valid_values():
-    matches = pd.DataFrame({'HomeElo': [1500.0, np.nan, 1700.0]})
-
-    replace_invalid(matches, ['HomeElo'], pd.Series.mean)
-
-    result = matches['HomeElo'].tolist()
-    expected = [1500.0, 1600.0, 1700.0]
+    result = matches['Form3Home'].iloc[2]
 
     assert result == expected
 

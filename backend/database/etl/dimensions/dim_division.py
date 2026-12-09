@@ -8,23 +8,13 @@ INSERT_SQL = "INSERT INTO dim_division (division_code, name, country_code, count
 
 
 def build_division_record(division):
-    """Return the dim_division record of one league.
-
-    Args:
-        division: League code.
-    """
+    """Return the dim_division record of one league."""
     country_code = DIVISION_TO_COUNTRY.get(division, DEFAULT_COUNTRY)
     return division, f'Division {division}', country_code, country_code
 
 
 def load_dim_division(connection, cursor, matches):
-    """STEP 6: Load dim_division.
-
-    Args:
-        connection: Open MySQL connection, used to commit.
-        cursor: MySQL cursor.
-        matches: Matches.
-    """
+    """STEP 6: Load dim_division."""
     print('6. Loading dim_division...')
     divisions = matches['Division'].dropna().unique()
     cursor.executemany(INSERT_SQL, [build_division_record(division) for division in divisions])
