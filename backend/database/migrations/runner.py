@@ -6,13 +6,7 @@ from database.db_config import get_db_config
 
 
 def run_statement(cursor, description, statement):
-    """Run one statement; report a failure without stopping.
-
-    Args:
-        cursor: MySQL cursor.
-        description: Name shown in the message.
-        statement: SQL statement.
-    """
+    """Run one statement; report a failure without stopping."""
     try:
         cursor.execute(statement)
         print(f"[+] {description}")
@@ -21,22 +15,13 @@ def run_statement(cursor, description, statement):
 
 
 def run_statements(cursor, statements):
-    """Run the statements one by one.
-
-    Args:
-        cursor: MySQL cursor.
-        statements: (name, SQL) pairs.
-    """
+    """Run the statements one by one."""
     for description, statement in statements:
         run_statement(cursor, description, statement)
 
 
 def run_migration(statements):
-    """Run (name, SQL) pairs on the data warehouse.
-
-    Args:
-        statements: (name, SQL) pairs.
-    """
+    """Run (name, SQL) pairs on the data warehouse."""
     connection = mysql.connector.connect(**get_db_config())
     cursor = connection.cursor()
     run_statements(cursor, statements)
