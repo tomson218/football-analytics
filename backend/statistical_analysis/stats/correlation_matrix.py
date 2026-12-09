@@ -1,18 +1,10 @@
 """
-correlation_matrix.py — Pearson correlation matrix for all numeric variables.
+correlation_matrix.py — Pearson correlation matrix of all numeric columns.
 """
 import numpy as np
 import pandas as pd
 
 
-def correlation_matrix(dataframe: pd.DataFrame) -> pd.DataFrame:
-    """
-    Calculates and returns Pearson correlation matrix for all
-    numeric variables in DataFrame.
-
-    Args:
-        dataframe: DataFrame with numeric columns.
-    """
-    numeric_columns = dataframe.select_dtypes(include=np.number)
-    correlations = numeric_columns.corr()
-    return correlations
+def correlation_matrix(df: pd.DataFrame) -> pd.DataFrame:
+    """Correlation matrix of the numeric columns (text columns are skipped)."""
+    return df.select_dtypes(include=np.number).corr()
