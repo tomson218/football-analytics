@@ -68,3 +68,8 @@ body,
 body {
     margin: 0;
 }
+
+/* page layout: header, main and footer under each other, footer at the bottom */
+#root {
+    @apply min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100;
+}

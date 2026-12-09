@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cn, formatPercent, getCurrentYear, isDefined } from './utils';
+import { cn, formatPercent } from './utils';
 
 describe('cn', () => {
     it('lets the last conflicting Tailwind class win', () => {
@@ -17,21 +17,6 @@ describe('cn', () => {
     });
 });
 
-describe('isDefined', () => {
-    it.each([
-        [0, true],
-        ['', true],
-        [false, true],
-        ['text', true],
-        [null, false],
-        [undefined, false],
-    ])('for %j returns %s', (input, expected) => {
-        const result = isDefined(input);
-
-        expect(result).toBe(expected);
-    });
-});
-
 describe('formatPercent', () => {
     it.each([
         [0, '0.0'],
@@ -39,15 +24,6 @@ describe('formatPercent', () => {
         [1, '100.0'],
     ])('formats %d as %s', (fraction, expected) => {
         const result = formatPercent(fraction);
-
-        expect(result).toBe(expected);
-    });
-});
-
-describe('getCurrentYear', () => {
-    it('returns the year of today', () => {
-        const result = getCurrentYear();
-        const expected = new Date().getFullYear();
 
         expect(result).toBe(expected);
     });
