@@ -1,6 +1,6 @@
 """
-dataset.py — Data loading and train/validation/test split shared by the ML scripts.
-Importing it also adds backend/ to the path, so import it before common/ in a script.
+dataset.py — Loading the data and splitting it into train / validation / test.
+It also adds backend/ to sys.path, so import it before common/ in the scripts.
 """
 import os
 import sys
@@ -21,50 +21,25 @@ def load_matches():
 
 
 def load_features():
-    """Return the raw feature matrix, with columns in FEATURE_COLUMNS_BASE order."""
+    """Return all 25 features as a numpy array (columns in FEATURE_COLUMNS_BASE order)."""
     return load_matches()[FEATURE_COLUMNS_BASE].values
 
 
 def load_target():
-    """Return the HomeNoLose target as an array."""
+    """Return the HomeNoLose target as a numpy array."""
     return pd.read_csv(TARGET_CSV_PATH)["HomeNoLose"].values
 
 
-def split_stratified(features, target, held_out_share):
-    """Split the data in two, keeping the class proportions.
-
-    Args:
-        features: Feature matrix.
-        target: Target values.
-        held_out_share: Share of the data in the second part.
-    """
-    return train_test_split(features, target, test_size=held_out_share, stratify=target, random_state=RANDOM_STATE)
-
-
 def split_off_test(features, target):
-    """Hold out 10% of the data for testing.
-
-    Args:
-        features: Feature matrix.
-        target: Target values.
-    """
-    return split_stratified(features, target, TEST_SIZE)
+    """Take 10% of the data out for the test set (stratified)."""
+    return train_test_split(features, target, test_size=TEST_SIZE, stratify=target, random_state=RANDOM_STATE)
 
 
 def split_off_validation(features, target):
-    """Hold out 1/9 of the remaining data (10% of the total) for validation.
-
-    Args:
-        features: Feature matrix.
-        target: Target values.
-    """
-    return split_stratified(features, target, VALIDATION_SIZE)
+    """Take 1/9 of what is left (10% of all data) for the validation set."""
+    return train_test_split(features, target, test_size=VALIDATION_SIZE, stratify=target, random_state=RANDOM_STATE)
 
 
 def to_classes(probabilities):
-    """Convert probabilities to classes 0/1 with the classification threshold.
-
-    Args:
-        probabilities: Predicted probabilities of HomeNoLose.
-    """
+    """Turn probabilities into 0/1 classes using the threshold."""
     return (probabilities >= CLASSIFICATION_THRESHOLD).astype(int)
