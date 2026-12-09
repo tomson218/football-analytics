@@ -21,7 +21,7 @@ export function ResultDisplay({ prediction }: { prediction: OddsPredictionRespon
                     <Target className="text-indigo-600" size={20} />
                     <h3 className="text-sm font-medium text-indigo-700">P(Home No Lose)</h3>
                 </header>
-                <p className="text-5xl font-extrabold tracking-tight bg-gradient-to-r from-indigo-600 to-blue-600 bg-clip-text text-transparent">
+                <p className="text-5xl font-extrabold tracking-tight bg-brand bg-clip-text text-transparent">
                     {probability}%
                 </p>
                 {/* progress bar */}
@@ -31,7 +31,7 @@ export function ResultDisplay({ prediction }: { prediction: OddsPredictionRespon
                     aria-label={`Probability: ${probability}%`}
                 >
                     <span
-                        className="block h-full rounded-full bg-gradient-to-r from-indigo-500 to-blue-500 transition-all duration-700 ease-out"
+                        className="block h-full rounded-full bg-linear-to-r from-indigo-500 to-blue-500 transition-all duration-700 ease-out"
                         style={{ width: `${prediction.probability * 100}%` }}
                     />
                 </figure>

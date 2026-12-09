@@ -22,7 +22,7 @@ export function PredictionForm() {
 
     return (
         <Card className="w-full max-w-lg mx-auto shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-            <CardHeader className="flex-row items-center gap-3 space-y-0 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 p-5 mb-5 shadow-md">
+            <CardHeader className="flex-row items-center gap-3 space-y-0 rounded-xl bg-brand p-5 mb-5 shadow-md">
                 <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/20 backdrop-blur-sm">
                     <Target className="text-white" size={20} />
                 </span>

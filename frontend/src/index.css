@@ -73,3 +73,13 @@ body {
 #root {
     @apply min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100;
 }
+
+/* indigo to blue gradient of the form header, Predict button and result */
+@utility bg-brand {
+    @apply bg-linear-to-r from-indigo-600 to-blue-600;
+}
+
+/* width of the header and footer content */
+@utility page-width {
+    @apply max-w-6xl mx-auto;
+}

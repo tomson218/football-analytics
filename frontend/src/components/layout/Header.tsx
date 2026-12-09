@@ -3,7 +3,7 @@ import { BarChart3, Globe } from 'lucide-react';
 export function Header() {
     return (
         <header className="sticky top-0 z-50 w-full border-b border-white/20 bg-white/80 backdrop-blur-md shadow-sm">
-            <nav className="max-w-6xl mx-auto flex items-center justify-between px-6 py-3" aria-label="Main navigation">
+            <nav className="page-width flex items-center justify-between px-6 py-3" aria-label="Main navigation">
                 <hgroup className="flex items-center gap-2">
                     <h1 className="flex items-center gap-2 text-lg font-bold tracking-tight text-slate-800">
                         <BarChart3 className="text-indigo-600" size={24} />

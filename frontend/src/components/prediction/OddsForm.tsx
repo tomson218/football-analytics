@@ -9,6 +9,8 @@ import type { FieldName } from '@/types/field-name';
 const averageOddsFields: FieldName[] = ['odd_home', 'odd_away'];
 const maxOddsFields: FieldName[] = ['max_home', 'max_draw', 'max_away'];
 
+const narrowOnMobile = 'max-w-md mx-auto sm:max-w-none';
+
 const legendClass =
     'w-full flex items-center gap-2 pb-2 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500';
 
@@ -22,10 +24,7 @@ export function OddsForm({ isPending, onSubmit }: OddsFormProps) {
 
     return (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-            <section
-                aria-label="Bookmaker odds"
-                className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-md mx-auto sm:max-w-none"
-            >
+            <section aria-label="Bookmaker odds" className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${narrowOnMobile}`}>
                 <fieldset className="min-w-0 space-y-3">
                     <legend className={legendClass}>
                         <BarChart3 size={12} />
@@ -55,14 +54,14 @@ export function OddsForm({ isPending, onSubmit }: OddsFormProps) {
                 </fieldset>
             </section>
 
-            <section aria-label="Asian Handicap" className="max-w-md mx-auto sm:max-w-none space-y-1.5">
+            <section aria-label="Asian Handicap" className={`space-y-1.5 ${narrowOnMobile}`}>
                 <OddsField fieldName="handi_size" />
             </section>
 
-            <footer className="max-w-md mx-auto sm:max-w-none">
+            <footer className={narrowOnMobile}>
                 <Button
                     type="submit"
-                    className="w-full h-11 text-base font-semibold bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 shadow-lg shadow-indigo-200 transition-all duration-200"
+                    className="w-full h-11 text-base font-semibold bg-brand hover:from-indigo-700 hover:to-blue-700 shadow-lg shadow-indigo-200 transition-all duration-200"
                     disabled={isPending}
                 >
                     {isPending ? (
