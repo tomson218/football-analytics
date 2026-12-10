@@ -1,23 +1,18 @@
 """
-elo_boxplot.py — Box plot: Elo distribution by league.
+elo_boxplot.py — Box plot: Elo ratings by league.
 """
 import matplotlib.pyplot as plt
 import pandas as pd
-
+from .league_axes import label_league_axes
 from .league_data import home_away_values_per_league
 
 
-def box_plot(df: pd.DataFrame):
-    """Box plot — Elo rating distribution by league."""
-    labels, all_elo_ratings_data = home_away_values_per_league(df, 'HomeElo', 'AwayElo')
+def box_plot(matches: pd.DataFrame):
+    """Box plot of the Elo ratings (home and away) in each league."""
+    league_names, values = home_away_values_per_league(matches, 'HomeElo', 'AwayElo')
 
     plt.figure(figsize=(12, 6))
-    plt.boxplot(all_elo_ratings_data, patch_artist=True,
-                boxprops=dict(facecolor='lightblue'), medianprops=dict(color='blue'))
-
-    plt.xticks(range(1, len(labels) + 1), labels, rotation=45)
-    plt.xlabel("League")
-    plt.ylabel("Elo Rating")
-    plt.title("Elo rating distribution by league")
+    plt.boxplot(values, patch_artist=True, boxprops=dict(facecolor='lightblue'), medianprops=dict(color='blue'))
+    label_league_axes(league_names, "Elo Rating", "Elo rating distribution by league")
     plt.tight_layout()
     plt.show()

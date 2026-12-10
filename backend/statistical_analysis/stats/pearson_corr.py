@@ -1,23 +1,17 @@
 """
-pearson_corr.py — Pearson correlation between HT and FT result.
-Encoding: H=1, D=0, A=-1.
+pearson_corr.py — Pearson correlation between the half-time and the full-time result.
+Results are coded as H=1, D=0, A=-1.
 """
 import pandas as pd
 from scipy.stats import pearsonr
+from common.constants import RESULT_CODES
 
 
-def pearson_correlation(df: pd.DataFrame):
-    """
-    Calculates Pearson correlation coefficient between half-time result
-    (HTResult) and full-time result (FTResult).
-    Encoding: H=1, D=0, A=-1.
-    """
-    HTResult = df["HTResult"]
-    FTResult = df["FTResult"]
+def encode_results(results):
+    """H -> 1, D -> 0, A -> -1"""
+    return [RESULT_CODES[result] for result in results]
 
-    mapping = {"H": 1, "D": 0, "A": -1}
-    HT_num = [mapping[x] for x in HTResult]
-    FT_num = [mapping[x] for x in FTResult]
 
-    r, p_value = pearsonr(HT_num, FT_num)
-    return r, p_value
+def pearson_correlation(matches: pd.DataFrame):
+    """Return the correlation coefficient and the p-value of HTResult vs FTResult."""
+    return pearsonr(encode_results(matches["HTResult"]), encode_results(matches["FTResult"]))

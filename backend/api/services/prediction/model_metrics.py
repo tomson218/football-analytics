@@ -1,30 +1,20 @@
 """
-prediction/model_metrics.py — Return model metrics from model_comparison.json.
-Returns metrics for the 6-feature model used in production,
-plus comparison data for all 3 models (Base, 10-Feature, 6-Feature).
+model_metrics.py — Model metrics from results/model_comparison.json.
+Metrics of the 6-feature model used by the API, and the comparison of all 3 models.
 """
 import json
-from pathlib import Path
-from typing import Dict, Any
-
-RESULTS_PATH = Path(__file__).parent.parent.parent.parent / "ml_exploratory_analysis" / "results" / "model_comparison.json"
+from common.constants import MODEL_COMPARISON_PATH
 
 
-def _load_results() -> Dict[str, Any]:
-    with open(RESULTS_PATH, "r") as f:
-        return json.load(f)
+def load_results():
+    """Read the training results from model_comparison.json."""
+    with open(MODEL_COMPARISON_PATH, "r") as file:
+        return json.load(file)
 
 
-def _rounded(metrics: Dict[str, float]) -> Dict[str, float]:
-    return {name: round(value, 4) for name, value in metrics.items()}
-
-
-def get_model_metrics() -> Dict[str, Any]:
-    """
-    Load and return key model metrics from model_comparison.json.
-    Returns a simplified dict with test AUC, accuracy, F1 for the 6-feature model.
-    """
-    six = _load_results()["summary"]["six_feature_model"]
+def get_model_metrics():
+    """Test AUC, accuracy and F1 of the 6-feature model, rounded to 2 decimals."""
+    six = load_results()["summary"]["six_feature_model"]
     return {
         "model_name": f"6-Feature ({six['features_count']} features)",
         "features_count": six["features_count"],
@@ -34,23 +24,19 @@ def get_model_metrics() -> Dict[str, Any]:
     }
 
 
-def get_all_models_comparison() -> Dict[str, Any]:
-    """
-    Return comparison data for all 3 models (Base 25, 10-Feature, 6-Feature).
-    """
-    data = _load_results()
-    models = [
-        {
-            "model_name": res["model_name"],
-            "features_count": res["features_count"],
-            "features": res["features"],
-            "validation_metrics": _rounded(res["validation_metrics"]),
-            "test_metrics": _rounded(res["test_metrics"]),
-            "feature_importance": {
-                name: round(value, 2)
-                for name, value in sorted(res["feature_importance"].items(), key=lambda x: x[1], reverse=True)
-            },
-        }
-        for res in data["comparison"]
-    ]
-    return {"models": models, "summary": data["summary"]}
+def get_all_models_comparison():
+    """Results of all 3 models (Base 25, 10-Feature, 6-Feature) for the API."""
+    results = load_results()
+    models = []
+    for model in results["comparison"]:
+        # most important feature first
+        importance = sorted(model["feature_importance"].items(), key=lambda item: item[1], reverse=True)
+        models.append({
+            "model_name": model["model_name"],
+            "features_count": model["features_count"],
+            "features": model["features"],
+            "validation_metrics": {name: round(value, 4) for name, value in model["validation_metrics"].items()},
+            "test_metrics": {name: round(value, 4) for name, value in model["test_metrics"].items()},
+            "feature_importance": {name: round(value, 2) for name, value in importance},
+        })
+    return {"models": models, "summary": results["summary"]}

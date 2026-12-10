@@ -1,0 +1,38 @@
+site_name: Football Analytics
+site_description: Documentation of the Football Analytics project
+repo_url: https://github.com/tomson218/football-analytics
+# Pages open directly from disk, and API.html does not clash with the api/ folder on Windows
+use_directory_urls: false
+
+theme:
+  name: readthedocs
+
+nav:
+  - Home: index.md
+  - HTTP API: API.md
+  - Python code:
+      - API: python/api.md
+      - Shared code: python/common.md
+      - Data warehouse and ETL: python/database.md
+      - Machine learning: python/ml_exploratory_analysis.md
+      - Statistical analysis: python/statistical_analysis.md
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [backend]
+          options:
+            docstring_style: google
+            docstring_options:
+              warn_missing_types: false
+            docstring_section_style: list
+            show_submodules: true
+            show_root_heading: true
+            show_root_full_path: true
+            show_if_no_docstring: true
+            show_source: true
+            members_order: source
+            heading_level: 1
+            filters: []

@@ -1,26 +1,29 @@
 """
-load_fact_matches.py — Load fact_matches from cleaned data.
+load_fact_matches.py — Load fact_matches from the cleaned matches.
 """
 import pandas as pd
-
-from common.constants import DIVISION_TO_COUNTRY, BATCH_SIZE
-
-
-def safe_float(val):
-    return None if pd.isna(val) else float(val)
+from batching import in_batches
+from common.constants import DEFAULT_COUNTRY, DIVISION_TO_COUNTRY, BATCH_SIZE
 
 
-def safe_int(val):
-    return 0 if pd.isna(val) else int(val)
+def safe_float(value):
+    """float, or None if the value is missing."""
+    return None if pd.isna(value) else float(value)
 
 
-def safe_str(val):
-    return None if pd.isna(val) else str(val)
+def safe_int(value):
+    """int, or 0 if the value is missing."""
+    return 0 if pd.isna(value) else int(value)
 
 
-KEY_COLUMNS = ['date_key', 'home_team_key', 'away_team_key', 'division_key', 'season_key']
+def safe_str(value):
+    """str, or None if the value is missing."""
+    return None if pd.isna(value) else str(value)
 
-# fact_matches column -> (cleaned DataFrame column, converter)
+
+ID_COLUMNS = ['date_id', 'home_team_id', 'away_team_id', 'division_id', 'season_id', 'country_id']
+
+# fact_matches column -> (column in the cleaned DataFrame, converter)
 MEASURES = {
     'home_elo': ('HomeElo', safe_float),
     'away_elo': ('AwayElo', safe_float),
@@ -67,54 +70,69 @@ MEASURES = {
     'c_phb': ('C_PHB', safe_float),
 }
 
-COLUMNS = KEY_COLUMNS + list(MEASURES)
+COLUMNS = ID_COLUMNS + list(MEASURES)
 INSERT_SQL = (
     f"INSERT INTO fact_matches ({', '.join(COLUMNS)}) "
     f"VALUES ({', '.join(['%s'] * len(COLUMNS))})"
 )
 
 
-def build_fact_record(row, dimension_maps):
-    """Return the fact_matches record for a match, or None if a dimension key is missing."""
-    div = row['Division']
-    country_code = DIVISION_TO_COUNTRY.get(div, 'GER')
-    team_keys = dimension_maps['team_id_cache']
-
-    division_key = dimension_maps['division_code_to_key'].get(div)
-    home_team_key = team_keys.get((row['HomeTeam'], country_code))
-    away_team_key = team_keys.get((row['AwayTeam'], country_code))
-
-    match_date = pd.to_datetime(row.get('MatchDate'), errors='coerce')
+def parse_match_date(match):
+    """Return the match date, or None if it is missing or not a date."""
+    match_date = pd.to_datetime(match.get('MatchDate'), errors='coerce')
     if pd.isna(match_date):
         return None
-    match_date = match_date.date()
+    return match_date.date()
 
-    date_key = dimension_maps['date_to_key'].get(match_date)
+
+def build_fact_record(match, dimension_maps):
+    """Return the fact_matches row of a match, or None if one of the dimension ids is not found."""
+    match_date = parse_match_date(match)
+    country_code = DIVISION_TO_COUNTRY.get(match['Division'], DEFAULT_COUNTRY)
+    team_ids = dimension_maps['team_to_id']
     season_name = dimension_maps['date_to_season'].get(match_date)
-    season_key = dimension_maps['season_name_to_key'].get(season_name) if season_name else None
 
-    keys = (date_key, home_team_key, away_team_key, division_key, season_key)
-    if any(key is None for key in keys):
+    # same order as ID_COLUMNS
+    ids = (
+        dimension_maps['date_to_id'].get(match_date),
+        team_ids.get((match['HomeTeam'], country_code)),
+        team_ids.get((match['AwayTeam'], country_code)),
+        dimension_maps['division_code_to_id'].get(match['Division']),
+        dimension_maps['season_name_to_id'].get(season_name),
+        dimension_maps['country_code_to_id'].get(country_code),
+    )
+    if None in ids:
         return None
 
-    return keys + tuple(convert(row.get(col)) for col, convert in MEASURES.values())
+    measures = tuple(convert(match.get(column)) for column, convert in MEASURES.values())
+    return ids + measures
 
 
-def load_fact_matches(cnx, cursor, df_matches, dimension_maps):
-    """STEP 10: Load fact_matches from cleaned data."""
-    print('10. Loading fact_matches...')
+def build_fact_records(matches, dimension_maps):
+    """Return the rows of all matches that have every dimension id."""
+    records = []
+    for match in matches.to_dict('records'):
+        record = build_fact_record(match, dimension_maps)
+        if record is not None:
+            records.append(record)
+    return records
 
+
+def load_batches(connection, cursor, matches, dimension_maps):
+    """Insert the matches batch by batch and return how many were inserted."""
     inserted = 0
-    for idx in range(0, len(df_matches), BATCH_SIZE):
-        batch_df = df_matches.iloc[idx:idx + BATCH_SIZE]
-        records = [build_fact_record(row, dimension_maps) for _, row in batch_df.iterrows()]
-        fact_records = [record for record in records if record is not None]
-
-        if fact_records:
-            cursor.executemany(INSERT_SQL, fact_records)
-            cnx.commit()
-            inserted += len(fact_records)
-            print(f'   Loaded {inserted}/{len(df_matches)} matches.')
-
-    print(f'   Total loaded {inserted} matches to fact_matches.')
+    for batch in in_batches(matches, BATCH_SIZE):
+        records = build_fact_records(batch, dimension_maps)
+        if records:
+            cursor.executemany(INSERT_SQL, records)
+            connection.commit()
+            inserted += len(records)
+            print(f'   Loaded {inserted}/{len(matches)} matches.')
     return inserted
+
+
+def load_fact_matches(connection, cursor, matches, dimension_maps):
+    """STEP 10: Load fact_matches from the cleaned data."""
+    print('10. Loading fact_matches...')
+    inserted = load_batches(connection, cursor, matches, dimension_maps)
+    print(f'   Total loaded {inserted} matches to fact_matches.')

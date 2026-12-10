@@ -1,350 +1,265 @@
 """
-train_models.py — Train 3 CatBoost models from scratch on raw data (no scaler).
+train_models.py — Train 3 CatBoost models on the raw data (no scaler).
 
-1. **Base Model** — 25 features (all numerical features from matches_cleaned.csv)
-2. **10-Feature Model** — 10 top features selected by importance from the base model.
-3. **6-Feature Model** — 6 top features selected by importance from the base model.
+1. Base model — all 25 numerical features from matches_cleaned.csv
+2. 10-feature model — the 10 most important features of the base model
+3. 6-feature model — the 6 most important features of the base model
 
-Each model is trained with grid search + 5-fold CV.
-
-CatBoost works with raw data — no feature scaling is needed.
+Each model is tuned with grid search + 5-fold CV.
 
 Output:
-  - models/catboost_base.cbm
-  - models/catboost_10feat.cbm
-  - models/catboost_6feat.cbm
+  - models/catboost_base.cbm, models/catboost_10feat.cbm, models/catboost_6feat.cbm
   - results/model_comparison.json
   - results/model_comparison_table.csv
-  - results/feature_importance_base.png
-  - results/feature_importance_10feat.png
-  - results/feature_importance_6feat.png
+  - results/feature_importance_base.png, _10feat.png, _6feat.png
 """
-import sys
-import os
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-
-from catboost import CatBoostClassifier, Pool
-from sklearn.metrics import accuracy_score, f1_score, roc_auc_score, log_loss
-from sklearn.model_selection import train_test_split
-import pandas as pd
-import numpy as np
 import json
+import os
 import time
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-
-from common.constants import FEATURE_COLS_BASE, FEATURE_COLS_10, FEATURE_COLS_6
-
-# ---------------------------------------------------------------------------
-# Paths
-# ---------------------------------------------------------------------------
-script_dir = os.path.dirname(os.path.abspath(__file__))
-data_dir = os.path.join(script_dir, "data")
-models_dir = os.path.join(script_dir, "models")
-results_dir = os.path.join(script_dir, "results")
-os.makedirs(models_dir, exist_ok=True)
-os.makedirs(results_dir, exist_ok=True)
-
-# ---------------------------------------------------------------------------
-# Load data — raw, no scaling
-# ---------------------------------------------------------------------------
-df = pd.read_csv(os.path.join(data_dir, "matches_cleaned.csv"))
-y_binary = pd.read_csv(os.path.join(data_dir, "y_binary.csv"))["HomeNoLose"].values
-
-print(f"Loaded data: {df.shape[0]} matches")
-
-# Split: 80% train+val, 10% test (stratified)
-X = df[FEATURE_COLS_BASE].values
-X_temp, X_test, y_temp, y_test = train_test_split(
-    X, y_binary, test_size=0.1, stratify=y_binary, random_state=42
-)
-X_train, X_val, y_train, y_val = train_test_split(
-    X_temp, y_temp, test_size=1/9, stratify=y_temp, random_state=42
+import numpy as np
+import pandas as pd
+from catboost import CatBoostClassifier, Pool
+from sklearn.metrics import accuracy_score, f1_score, roc_auc_score, log_loss
+from dataset import load_features, load_target, split_off_test, split_off_validation, to_classes
+from common.constants import (
+    FEATURE_COLUMNS_10, FEATURE_COLUMNS_6, FEATURE_COLUMNS_BASE, MODEL_COMPARISON_PATH, MODELS_DIR,
+    PARAM_GRID, RANDOM_STATE, RESULTS_DIR, VALIDATION_METRICS,
 )
 
-print(f"Train: {X_train.shape}, Val: {X_val.shape}, Test: {X_test.shape}")
+# (features, name shown in the results, suffix of the model file)
+MODELS = [
+    (FEATURE_COLUMNS_BASE, "Base (25 features)", "base"),
+    (FEATURE_COLUMNS_10, "10-Feature (top 10)", "10feat"),
+    (FEATURE_COLUMNS_6, "6-Feature (top 6)", "6feat"),
+]
 
-# ---------------------------------------------------------------------------
-# Helper: train a model with grid search
-# ---------------------------------------------------------------------------
-def train_model(feature_names, model_name, model_filename):
-    """Train a CatBoost model with grid search and return metrics + model."""
-    feat_indices = [FEATURE_COLS_BASE.index(f) for f in feature_names]
 
-    print(f"\n{'='*60}")
-    print(f"Training: {model_name} ({len(feature_names)} features)")
-    print(f"{'='*60}")
-    print(f"Features: {feature_names}")
+def select_features(X, feature_names):
+    """Keep only the given columns of X (X has the columns of FEATURE_COLUMNS_BASE)."""
+    indices = [FEATURE_COLUMNS_BASE.index(name) for name in feature_names]
+    return X[:, indices]
 
-    # Select features by index
-    X_tr = X_train[:, feat_indices]
-    X_va = X_val[:, feat_indices]
-    X_te = X_test[:, feat_indices]
 
-    train_pool = Pool(X_tr, y_train)
-    val_pool = Pool(X_va, y_val)
+def best_cv_auc(cv_results):
+    """Return the mean and std of the best CV AUC from the grid search."""
+    best = np.argmax(cv_results["test-AUC-mean"])
+    return cv_results["test-AUC-mean"][best], cv_results["test-AUC-std"][best]
 
-    # Grid search
-    param_grid = {
-        'iterations': [100, 300, 500],
-        'depth': [4, 5, 6],
-        'learning_rate': [0.03, 0.05, 0.1],
-        'l2_leaf_reg': [1, 3, 5],
-        'border_count': [64, 128],
+
+def to_native(value):
+    """Convert numpy numbers to normal Python numbers (json can't save numpy types)."""
+    if isinstance(value, np.generic):
+        return value.item()
+    return value
+
+
+def compute_test_metrics(model, X_test, y_test):
+    """Return AUC, accuracy, F1 and log loss on the test set."""
+    probabilities = model.predict_proba(X_test)[:, 1]
+    predictions = to_classes(probabilities)
+    return {
+        "AUC": float(roc_auc_score(y_test, probabilities)),
+        "Accuracy": float(accuracy_score(y_test, predictions)),
+        "F1": float(f1_score(y_test, predictions)),
+        "Logloss": float(log_loss(y_test, probabilities)),
     }
 
-    model = CatBoostClassifier(
+
+def train_model(data, feature_names, model_name, suffix):
+    """Grid search + final training of one model. Saves the model and returns its results."""
+    print("\n" + "=" * 60)
+    print(f"Training: {model_name} ({len(feature_names)} features)")
+    print("=" * 60)
+    print(f"Features: {feature_names}")
+
+    X_train = select_features(data['X_train'], feature_names)
+    X_val = select_features(data['X_val'], feature_names)
+    X_test = select_features(data['X_test'], feature_names)
+    train_pool = Pool(X_train, data['y_train'])
+    val_pool = Pool(X_val, data['y_val'])
+
+    # 1. grid search with 5-fold CV
+    print("  Grid search with 5-fold CV...")
+    search_model = CatBoostClassifier(
         loss_function='Logloss',
         eval_metric='AUC',
-        random_seed=42,
+        random_seed=RANDOM_STATE,
         thread_count=-1,
         verbose=False,
-        early_stopping_rounds=100
+        early_stopping_rounds=100,
     )
-
-    print("  Grid search with 5-fold CV...")
-    grid_result = model.grid_search(param_grid, train_pool, cv=5, plot=False, verbose=0)
-
+    grid_result = search_model.grid_search(PARAM_GRID, train_pool, cv=5, plot=False, verbose=0)
     best_params = grid_result["params"]
-    cv_auc_mean = max(grid_result["cv_results"]["test-AUC-mean"])
-    cv_auc_std = grid_result["cv_results"]["test-AUC-std"][
-        np.argmax(grid_result["cv_results"]["test-AUC-mean"])
-    ]
+    cv_auc_mean, cv_auc_std = best_cv_auc(grid_result["cv_results"])
     print(f"  CV AUC: {cv_auc_mean:.4f} +/- {cv_auc_std:.4f}")
     print(f"  Best params: {best_params}")
 
-    # Train final model
-    final_model = CatBoostClassifier(
+    # 2. train the final model with the best parameters
+    model = CatBoostClassifier(
         **best_params,
         loss_function='Logloss',
         custom_metric=['AUC', 'Accuracy', 'Precision', 'Recall'],
         eval_metric='AUC',
-        random_seed=42,
+        random_seed=RANDOM_STATE,
         thread_count=-1,
-        verbose=False
+        verbose=False,
     )
+    start = time.time()
+    model.fit(train_pool, eval_set=val_pool, plot=False)
+    training_time = time.time() - start
 
-    start_time = time.time()
-    final_model.fit(train_pool, eval_set=val_pool, plot=False)
-    training_time = time.time() - start_time
-
-    # Validation metrics
-    history = final_model.get_evals_result()
-    val_auc = history['validation']['AUC'][-1]
-    val_accuracy = history['validation']['Accuracy'][-1]
-    val_precision = history['validation']['Precision'][-1]
-    val_recall = history['validation']['Recall'][-1]
-    val_logloss = history['validation']['Logloss'][-1]
-
-    # Test metrics
-    y_pred_proba = final_model.predict_proba(X_te)[:, 1]
-    y_pred = (y_pred_proba >= 0.5).astype(int)
-
-    test_acc = accuracy_score(y_test, y_pred)
-    test_f1 = f1_score(y_test, y_pred)
-    test_auc = roc_auc_score(y_test, y_pred_proba)
-    test_logloss = log_loss(y_test, y_pred_proba)
-
-    # Feature importance
-    fi = final_model.get_feature_importance(type='PredictionValuesChange')
-    fi_dict = {name: float(imp) for name, imp in zip(feature_names, fi)}
-
-    # Save model
-    model_path = os.path.join(models_dir, model_filename)
-    final_model.save_model(model_path)
+    model_path = os.path.join(MODELS_DIR, f"catboost_{suffix}.cbm")
+    model.save_model(model_path)
     print(f"  Model saved -> {model_path}")
 
-    print(f"\n  {'-'*40}")
-    print(f"  Validation Metrics:")
-    print(f"    AUC       : {val_auc:.4f}")
-    print(f"    Accuracy  : {val_accuracy:.4f}")
-    print(f"    Precision : {val_precision:.4f}")
-    print(f"    Recall    : {val_recall:.4f}")
-    print(f"    LogLoss   : {val_logloss:.4f}")
-    print(f"  {'-'*40}")
-    print(f"  Test Metrics:")
-    print(f"    AUC       : {test_auc:.4f}")
-    print(f"    Accuracy  : {test_acc:.4f}")
-    print(f"    F1        : {test_f1:.4f}")
-    print(f"    LogLoss   : {test_logloss:.4f}")
-    print(f"  {'-'*40}")
-    print(f"  Feature Importance (sorted descending):")
-    sorted_fi = sorted(fi_dict.items(), key=lambda x: x[1], reverse=True)
-    cumsum = 0.0
-    for feat, imp in sorted_fi:
-        cumsum += imp
-        print(f"    {feat}: {imp:.2f}% (cumulative: {cumsum:.2f}%)")
+    # 3. collect the results
+    val_history = model.get_evals_result()['validation']
+    importance = model.get_feature_importance(type='PredictionValuesChange')
 
     return {
         "model_name": model_name,
         "features_count": len(feature_names),
         "features": feature_names,
-        "best_params": {k: (int(v) if isinstance(v, (np.integer,)) else float(v) if isinstance(v, (np.floating,)) else v) for k, v in best_params.items()},
+        "best_params": {name: to_native(value) for name, value in best_params.items()},
         "cv_auc_mean": float(cv_auc_mean),
         "cv_auc_std": float(cv_auc_std),
         "training_time_sec": float(training_time),
-        "validation_metrics": {
-            "AUC": float(val_auc),
-            "Accuracy": float(val_accuracy),
-            "Precision": float(val_precision),
-            "Recall": float(val_recall),
-            "Logloss": float(val_logloss)
-        },
-        "test_metrics": {
-            "AUC": float(test_auc),
-            "Accuracy": float(test_acc),
-            "F1": float(test_f1),
-            "Logloss": float(test_logloss)
-        },
-        "feature_importance": fi_dict
+        "validation_metrics": {metric: float(val_history[metric][-1]) for metric in VALIDATION_METRICS},
+        "test_metrics": compute_test_metrics(model, X_test, data['y_test']),
+        "feature_importance": {name: float(value) for name, value in zip(feature_names, importance)},
     }
 
-# ---------------------------------------------------------------------------
-# 1. Base Model — 25 features (all)
-# ---------------------------------------------------------------------------
-base_result = train_model(
-    list(FEATURE_COLS_BASE),
-    "Base (25 features)",
-    "catboost_base.cbm"
-)
 
-# ---------------------------------------------------------------------------
-# 2. 10-Feature Model — top features by importance
-# ---------------------------------------------------------------------------
-ten_result = train_model(
-    list(FEATURE_COLS_10),
-    "10-Feature (top 10)",
-    "catboost_10feat.cbm"
-)
+def sorted_importance(importance):
+    """Return (feature, importance) pairs, the most important first."""
+    return sorted(importance.items(), key=lambda item: item[1], reverse=True)
 
-# ---------------------------------------------------------------------------
-# 3. 6-Feature Model — top 6 features by importance
-# ---------------------------------------------------------------------------
-six_result = train_model(
-    list(FEATURE_COLS_6),
-    "6-Feature (top 6)",
-    "catboost_6feat.cbm"
-)
 
-# ---------------------------------------------------------------------------
-# Comparison table
-# ---------------------------------------------------------------------------
-print(f"\n\n{'='*80}")
-print("MODEL COMPARISON TABLE")
-print(f"{'='*80}")
+def print_model_report(result):
+    """Print validation metrics, test metrics and feature importance of one model."""
+    val = result["validation_metrics"]
+    test = result["test_metrics"]
 
-comparison = [base_result, ten_result, six_result]
+    print(f"\n{result['model_name']}:")
+    print("  Validation Metrics:")
+    for metric in ["AUC", "Accuracy", "Precision", "Recall", "Logloss"]:
+        print(f"    {metric:<10}: {val[metric]:.4f}")
+    print("  Test Metrics:")
+    for metric in ["AUC", "Accuracy", "F1", "Logloss"]:
+        print(f"    {metric:<10}: {test[metric]:.4f}")
 
-rows = []
-for res in comparison:
-    row = {
-        "Model": res["model_name"],
-        "Features": res["features_count"],
-        "Feature List": ", ".join(res["features"]),
-        "CV AUC": f"{res['cv_auc_mean']:.4f}",
-        "CV AUC Std": f"{res['cv_auc_std']:.4f}",
-        "Val AUC": f"{res['validation_metrics']['AUC']:.4f}",
-        "Val Accuracy": f"{res['validation_metrics']['Accuracy']:.4f}",
-        "Val Precision": f"{res['validation_metrics']['Precision']:.4f}",
-        "Val Recall": f"{res['validation_metrics']['Recall']:.4f}",
-        "Val LogLoss": f"{res['validation_metrics']['Logloss']:.4f}",
-        "Test AUC": f"{res['test_metrics']['AUC']:.4f}",
-        "Test Accuracy": f"{res['test_metrics']['Accuracy']:.4f}",
-        "Test F1": f"{res['test_metrics']['F1']:.4f}",
-        "Test LogLoss": f"{res['test_metrics']['Logloss']:.4f}",
-        "Training Time (s)": f"{res['training_time_sec']:.2f}",
+    print("  Feature Importance (sorted descending):")
+    total = 0.0
+    for feature, value in sorted_importance(result["feature_importance"]):
+        total += value
+        print(f"    {feature}: {value:.2f}% (cumulative: {total:.2f}%)")
+
+
+def build_comparison_row(result):
+    """One row of the comparison table (numbers formatted as text)."""
+    val = result["validation_metrics"]
+    test = result["test_metrics"]
+    return {
+        "Model": result["model_name"],
+        "Features": result["features_count"],
+        "Feature List": ", ".join(result["features"]),
+        "CV AUC": f"{result['cv_auc_mean']:.4f}",
+        "CV AUC Std": f"{result['cv_auc_std']:.4f}",
+        "Val AUC": f"{val['AUC']:.4f}",
+        "Val Accuracy": f"{val['Accuracy']:.4f}",
+        "Val Precision": f"{val['Precision']:.4f}",
+        "Val Recall": f"{val['Recall']:.4f}",
+        "Val LogLoss": f"{val['Logloss']:.4f}",
+        "Test AUC": f"{test['AUC']:.4f}",
+        "Test Accuracy": f"{test['Accuracy']:.4f}",
+        "Test F1": f"{test['F1']:.4f}",
+        "Test LogLoss": f"{test['Logloss']:.4f}",
+        "Training Time (s)": f"{result['training_time_sec']:.2f}",
     }
-    rows.append(row)
 
-comparison_df = pd.DataFrame(rows)
-print(comparison_df.to_string(index=False))
 
-csv_path = os.path.join(results_dir, "model_comparison_table.csv")
-comparison_df.to_csv(csv_path, index=False, encoding='utf-8-sig')
-print(f"\nComparison table saved -> {csv_path}")
+def build_full_results(results):
+    """All results + a short summary of each model (this is what the API reads)."""
+    base, ten, six = results
 
-# ---------------------------------------------------------------------------
-# Save full results to JSON
-# ---------------------------------------------------------------------------
-full_results = {
-    "comparison": comparison,
-    "summary": {
-        "base_model": {
-            "features_count": base_result["features_count"],
-            "test_auc": base_result["test_metrics"]["AUC"],
-            "test_accuracy": base_result["test_metrics"]["Accuracy"],
-            "test_f1": base_result["test_metrics"]["F1"]
-        },
-        "ten_feature_model": {
-            "features_count": ten_result["features_count"],
-            "features": ten_result["features"],
-            "test_auc": ten_result["test_metrics"]["AUC"],
-            "test_accuracy": ten_result["test_metrics"]["Accuracy"],
-            "test_f1": ten_result["test_metrics"]["F1"]
-        },
-        "six_feature_model": {
-            "features_count": six_result["features_count"],
-            "features": six_result["features"],
-            "test_auc": six_result["test_metrics"]["AUC"],
-            "test_accuracy": six_result["test_metrics"]["Accuracy"],
-            "test_f1": six_result["test_metrics"]["F1"]
+    def short(result):
+        return {
+            "features_count": result["features_count"],
+            "test_auc": result["test_metrics"]["AUC"],
+            "test_accuracy": result["test_metrics"]["Accuracy"],
+            "test_f1": result["test_metrics"]["F1"],
         }
+
+    return {
+        "comparison": results,
+        "summary": {
+            "base_model": short(base),
+            "ten_feature_model": {**short(ten), "features": ten["features"]},
+            "six_feature_model": {**short(six), "features": six["features"]},
+        },
     }
-}
 
-json_path = os.path.join(results_dir, "model_comparison.json")
-with open(json_path, "w", encoding="utf-8") as f:
-    json.dump(full_results, f, indent=2, ensure_ascii=False)
-print(f"\nFull results saved -> {json_path}")
 
-# ---------------------------------------------------------------------------
-# Visualization: Feature importance bar charts (one per model)
-# ---------------------------------------------------------------------------
-for res in comparison:
-    fi_sorted = sorted(res["feature_importance"].items(), key=lambda x: x[1], reverse=True)
-    feats, imps = zip(*fi_sorted)
-    colors = plt.cm.viridis(np.linspace(0.2, 0.8, len(feats)))
+def plot_importance(result, suffix):
+    """Draw a bar chart of the feature importance and save it to results/."""
+    features, values = zip(*sorted_importance(result["feature_importance"]))
+    positions = range(len(features))
 
-    fig, ax = plt.subplots(figsize=(10, max(4, len(feats) * 0.5)))
-    ax.barh(range(len(feats)), imps, color=colors)
-    ax.set_yticks(range(len(feats)))
-    ax.set_yticklabels(feats, fontsize=10)
-    ax.set_xlabel("Importance (%)")
-    ax.set_title(f"{res['model_name']}\nTest AUC: {res['test_metrics']['AUC']:.4f}")
-    ax.invert_yaxis()
-
+    plt.figure(figsize=(10, max(4, result["features_count"] * 0.5)))
+    plt.barh(positions, values, color=plt.cm.viridis(np.linspace(0.2, 0.8, len(features))))
+    plt.yticks(positions, features, fontsize=10)
+    plt.xlabel("Importance (%)")
+    plt.title(f"{result['model_name']}\nTest AUC: {result['test_metrics']['AUC']:.4f}")
+    plt.gca().invert_yaxis()
     plt.tight_layout()
-    # Determine filename
-    if "Base" in res["model_name"]:
-        plot_path = os.path.join(results_dir, "feature_importance_base.png")
-    elif "10-Feature" in res["model_name"]:
-        plot_path = os.path.join(results_dir, "feature_importance_10feat.png")
-    elif "6-Feature" in res["model_name"]:
-        plot_path = os.path.join(results_dir, "feature_importance_6feat.png")
-    else:
-        plot_path = os.path.join(results_dir, f"feature_importance_{res['model_name'].replace(' ', '_').lower()}.png")
+
+    plot_path = os.path.join(RESULTS_DIR, f"feature_importance_{suffix}.png")
     plt.savefig(plot_path, dpi=150)
     plt.close()
     print(f"Feature importance chart saved -> {plot_path}")
 
-# ---------------------------------------------------------------------------
-# Print summary for README
-# ---------------------------------------------------------------------------
-print(f"\n\n{'='*60}")
-print("TRAINING COMPLETE — Summary for README.md")
-print(f"{'='*60}")
-for res in comparison:
-    print(f"\n{res['model_name']}:")
-    print(f"  Test AUC:      {res['test_metrics']['AUC']:.4f}")
-    print(f"  Test Accuracy: {res['test_metrics']['Accuracy']:.4f}")
-    print(f"  Test F1:       {res['test_metrics']['F1']:.4f}")
-    print(f"  Test LogLoss:  {res['test_metrics']['Logloss']:.4f}")
-    print(f"  CV AUC:        {res['cv_auc_mean']:.4f} +/- {res['cv_auc_std']:.4f}")
-    print(f"  Training Time: {res['training_time_sec']:.2f}s")
-    print(f"  Best params:   {res['best_params']}")
-    print(f"  Feature Importance (sorted descending):")
-    for feat, imp in sorted(res["feature_importance"].items(), key=lambda x: x[1], reverse=True):
-        print(f"    {feat}: {imp:.2f}%")
 
-print(f"\n{'='*60}")
+def main():
+    os.makedirs(MODELS_DIR, exist_ok=True)
+    os.makedirs(RESULTS_DIR, exist_ok=True)
+
+    # 80% train, 10% validation, 10% test
+    X_rest, X_test, y_rest, y_test = split_off_test(load_features(), load_target())
+    X_train, X_val, y_train, y_val = split_off_validation(X_rest, y_rest)
+    data = {
+        'X_train': X_train, 'y_train': y_train,
+        'X_val': X_val, 'y_val': y_val,
+        'X_test': X_test, 'y_test': y_test,
+    }
+    print(f"Loaded data: {len(y_train) + len(y_val) + len(y_test)} matches")
+    print(f"Train: {X_train.shape}, Val: {X_val.shape}, Test: {X_test.shape}")
+
+    results = []
+    for feature_names, model_name, suffix in MODELS:
+        results.append(train_model(data, feature_names, model_name, suffix))
+
+    for result in results:
+        print_model_report(result)
+
+    table = pd.DataFrame([build_comparison_row(result) for result in results])
+    print("\n" + "=" * 80)
+    print("MODEL COMPARISON TABLE")
+    print("=" * 80)
+    print(table.to_string(index=False))
+    csv_path = os.path.join(RESULTS_DIR, "model_comparison_table.csv")
+    table.to_csv(csv_path, index=False, encoding='utf-8-sig')
+    print(f"\nComparison table saved -> {csv_path}")
+
+    with open(MODEL_COMPARISON_PATH, "w", encoding="utf-8") as file:
+        json.dump(build_full_results(results), file, indent=2, ensure_ascii=False)
+    print(f"\nFull results saved -> {MODEL_COMPARISON_PATH}")
+
+    for result, (feature_names, model_name, suffix) in zip(results, MODELS):
+        plot_importance(result, suffix)
+
+
+if __name__ == "__main__":
+    main()

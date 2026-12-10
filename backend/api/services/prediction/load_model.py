@@ -1,21 +1,17 @@
 """
-load_model.py — Load the CatBoost model.
-Uses the 6-feature model — top 6 features by importance from the base model.
-
-CatBoost works with raw data — no scaler is needed.
+load_model.py — Load the 6-feature CatBoost model (only once, then it's cached).
 """
 import os
 from functools import lru_cache
-
 import catboost
+from common.constants import MODELS_DIR
 
-script_dir = os.path.dirname(os.path.abspath(__file__))
-model_path = os.path.join(script_dir, '..', '..', '..', 'ml_exploratory_analysis', 'models', 'catboost_6feat.cbm')
+MODEL_PATH = os.path.join(MODELS_DIR, 'catboost_6feat.cbm')
 
 
 @lru_cache(maxsize=1)
-def get_model() -> catboost.CatBoostClassifier:
-    """Get the CatBoost model (6-feature), loaded on first call."""
+def get_model():
+    """Load the model on the first call and return the same one after that."""
     model = catboost.CatBoostClassifier()
-    model.load_model(model_path)
+    model.load_model(MODEL_PATH)
     return model

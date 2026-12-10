@@ -1,0 +1,105 @@
+# The checks of the check-project skill. CD calls this workflow before it publishes.
+name: CI
+
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+            requirements-docs.txt
+
+      - name: Install dependencies
+        run: pip install -r backend/requirements-dev.txt -r requirements-docs.txt
+
+      - name: Unit tests
+        working-directory: backend
+        run: python -m pytest
+
+      - name: Docstrings
+        run: ruff check backend
+
+      - name: Documentation site
+        run: mkdocs build --strict
+
+      - name: API docs are up to date
+        working-directory: backend
+        run: |
+          python -m api.export_docs
+          git diff --exit-code -- ../docs/api
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '26'
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generated types are up to date
+        run: |
+          pnpm generate
+          git diff --exit-code -- src/api/generated
+
+      - name: Prettier
+        run: pnpm format:check
+
+      - name: ESLint
+        run: pnpm exec eslint . --max-warnings 0
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Type check and build
+        run: pnpm build
+
+  docker:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the production image
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.service }}
+          target: production
+          push: false
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}

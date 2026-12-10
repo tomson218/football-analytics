@@ -1,50 +1,40 @@
 """
-data_processing.py — Create HomeNoLose target variable from cleaned match data.
-Reads data/matches_cleaned.csv and creates the binary target variable:
-HomeNoLose = (FTResult == 'H') | (FTResult == 'D') → 1 or 0.
+data_processing.py — Create the HomeNoLose target from matches_cleaned.csv.
 
-CatBoost does not require feature scaling, so no scaler is used.
-The training script reads matches_cleaned.csv directly.
+HomeNoLose = 1 if the home team won or drew, 0 if the away team won.
+CatBoost doesn't need scaled features, so there is no scaler here.
 
 Export: data/y_binary.csv
 """
-import sys
-import os
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from dataset import load_matches
+from common.constants import DRAW, FEATURE_COLUMNS_BASE, HOME_WIN, TARGET_CSV_PATH
 
-import pandas as pd
-from common.constants import FEATURE_COLS_BASE
 
-# Path to data/ folder
-script_dir = os.path.dirname(os.path.abspath(__file__))
-data_dir = os.path.join(script_dir, "data")
+def build_target(results):
+    """Turn the full-time results (H/D/A) into the HomeNoLose column (1/0)."""
+    home_no_lose = results.isin([HOME_WIN, DRAW])
+    return home_no_lose.astype(int).to_frame("HomeNoLose")
 
-# Load cleaned data
-df = pd.read_csv(os.path.join(data_dir, "matches_cleaned.csv"))
-print(f"Loaded {len(df)} matches from matches_cleaned.csv")
 
-# Verify all feature columns exist
-missing = set(FEATURE_COLS_BASE) - set(df.columns)
-if missing:
-    raise ValueError(f"Missing columns in matches_cleaned.csv: {missing}")
+def check_columns(matches):
+    """Stop with an error if a feature column is missing in the data."""
+    missing = set(FEATURE_COLUMNS_BASE) - set(matches.columns)
+    if missing:
+        raise ValueError(f"Missing columns in matches_cleaned.csv: {missing}")
 
-y = df['FTResult'].copy()
 
-# Target variable: HomeNoLose (home team did not lose: H or D = 1, A = 0)
-y_binary = pd.DataFrame({
-    "HomeNoLose": ((y == 'H') | (y == 'D')).astype(int),
-    "AwayWin":    (y == 'A').astype(int)
-}, index=df.index)
+def main():
+    matches = load_matches()
+    print(f"Loaded {len(matches)} matches from matches_cleaned.csv")
+    check_columns(matches)
 
-# Save results
-os.makedirs(data_dir, exist_ok=True)
+    target = build_target(matches['FTResult'])
+    target.to_csv(TARGET_CSV_PATH, index=False)
 
-y_binary.to_csv(os.path.join(data_dir, "y_binary.csv"), index=False)
+    print("\nClass distribution:")
+    print(target["HomeNoLose"].value_counts())
+    print(f"\nTarget saved to {TARGET_CSV_PATH}")
 
-print("\nClass distribution:")
-print(y_binary.mean())
-print(f"\nHomeNoLose (1): {(y_binary['HomeNoLose'] == 1).sum()} matches")
-print(f"AwayWin (0):    {(y_binary['HomeNoLose'] == 0).sum()} matches")
-print(f"\nData saved:")
-print(f"  -> {os.path.join(data_dir, 'y_binary.csv')}")
-print(f"  (No scaler needed — CatBoost works with raw data)")
+
+if __name__ == "__main__":
+    main()

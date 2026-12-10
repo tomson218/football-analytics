@@ -1,0 +1,6 @@
+# Only the docstring rule the documentation relies on: an Args: section must list every parameter
+[lint]
+select = ["D417"]
+
+[lint.pydocstyle]
+convention = "google"

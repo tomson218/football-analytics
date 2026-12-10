@@ -1,36 +1,33 @@
 """
-load_raw_matches.py — Load Matches.csv → raw_Matches (DW) with filter.
+load_raw_matches.py — Load raw_Matches.csv -> raw_Matches (DW), only the top leagues and the date range.
 """
-import pandas as pd
 import os
+import pandas as pd
+from batching import insert_in_batches
+from common.constants import BATCH_SIZE, END_DATE, RAW_CSV_DIR, RAW_MATCHES_COLUMNS, START_DATE, TOP_LEAGUES
+
+INSERT_SQL = (
+    f"INSERT INTO raw_Matches ({', '.join(RAW_MATCHES_COLUMNS)}) "
+    f"VALUES ({', '.join(['%s'] * len(RAW_MATCHES_COLUMNS))})"
+)
 
 
-def load_raw_matches(cnx, cursor, csv_dir, top_leagues, start_date, end_date, batch_size, raw_matches_columns):
-    """Load Matches.csv → raw_Matches (DW) with filter: top leagues + dates."""
+def filter_matches(matches):
+    """Keep only the matches of TOP_LEAGUES played between START_DATE and END_DATE."""
+    in_top_league = matches['Division'].isin(TOP_LEAGUES)
+    in_date_range = matches['MatchDate'].between(START_DATE, END_DATE)
+    return matches[in_top_league & in_date_range]
+
+
+def to_sql_rows(df):
+    """Rows as lists, NaN replaced by None (mysql.connector doesn't accept NaN)."""
+    return df.astype(object).where(df.notna(), None).values.tolist()
+
+
+def load_raw_matches(connection, cursor):
+    """Load raw_Matches.csv into raw_Matches."""
     print('   2b. Loading Matches.csv -> raw_Matches (DW)...')
-    df_raw_matches = pd.read_csv(os.path.join(csv_dir, 'raw_Matches.csv'))
-    df_raw_matches = df_raw_matches[
-        df_raw_matches['Division'].isin(top_leagues) &
-        df_raw_matches['MatchDate'].between(start_date, end_date)
-    ]
-    # Replace NaN with None for mysql.connector
-    df_raw_matches = df_raw_matches.where(df_raw_matches.notna(), None)
-    match_rows = df_raw_matches.values.tolist()
-
-    col_names = ', '.join(raw_matches_columns)
-    placeholders = ', '.join(['%s'] * len(raw_matches_columns))
-
-    inserted = 0
-    for i in range(0, len(match_rows), batch_size):
-        batch = match_rows[i:i + batch_size]
-        for row in batch:
-            cursor.execute(
-                f"INSERT INTO raw_Matches ({col_names}) VALUES ({placeholders})",
-                row
-            )
-        cnx.commit()
-        inserted += len(batch)
-        print(f'   Loaded {min(i + batch_size, len(match_rows))}/{len(match_rows)} matches to raw_Matches (DW).')
-
-    print(f'   Total loaded {len(match_rows)} matches to raw_Matches (DW).')
-    return len(match_rows)
+    matches = pd.read_csv(os.path.join(RAW_CSV_DIR, 'raw_Matches.csv'))
+    rows = to_sql_rows(filter_matches(matches))
+    insert_in_batches(connection, cursor, INSERT_SQL, rows, BATCH_SIZE)
+    print(f'   Loaded {len(rows)} matches to raw_Matches (DW).')

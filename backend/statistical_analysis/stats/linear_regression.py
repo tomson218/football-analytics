@@ -1,32 +1,14 @@
 """
-linear_regression.py — Linear regression: shots on target vs goals.
-Combines home and away data.
+linear_regression.py — Linear regression: shots on target (X) vs goals (Y), home and away together.
 """
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LinearRegression
 
 
-def linear_regression(df: pd.DataFrame):
-    """
-    Simple linear regression: shots on target (X) vs goals (Y).
-    Combines home and away data.
-    Returns coefficients (a, b) where Y = a*X + b.
-    """
-    X = np.concatenate([
-        df["HomeTarget"].values,
-        df["AwayTarget"].values
-    ]).reshape(-1, 1)
-
-    Y = np.concatenate([
-        df["FTHome"].values,
-        df["FTAway"].values
-    ])
-
-    model = LinearRegression()
-    model.fit(X, Y)
-
-    a = model.coef_[0]
-    b = model.intercept_
-
-    return a, b
+def linear_regression(matches: pd.DataFrame):
+    """Fit Y = a*X + b on home and away matches together and return (a, b)."""
+    X = np.concatenate([matches["HomeTarget"].values, matches["AwayTarget"].values]).reshape(-1, 1)
+    y = np.concatenate([matches["FTHome"].values, matches["FTAway"].values])
+    regression = LinearRegression().fit(X, y)
+    return regression.coef_[0], regression.intercept_

@@ -147,13 +147,16 @@ api/
 |---|---|---|
 | `get_model()` | `load_model.py` | Loads `catboost_6feat.cbm` and returns the `CatBoostClassifier`. The model is loaded on the first call and cached for later calls. |
 | `predict_home_no_lose(features)` | `predict.py` | Takes a dict with `OddHome`, `OddAway`, `MaxHome`, `MaxDraw`, `MaxAway` and `HandiSize`. Returns `probability`, `implied_probability` (`1 / OddHome`) and `is_value_bet`, rounded to 4 decimals. |
+| `predict_probability(features)` | `predict.py` | Returns the model's P(HomeNoLose). |
+| `implied_probability(odds)` | `predict.py` | Returns `1 / odds`. |
+| `is_value_bet(model_probability, odds_probability)` | `predict.py` | True when the model probability is higher than the implied one. |
 | `get_feature_importance()` | `feature_importance.py` | Returns the model's feature importance as percentages, with snake_case keys (`odd_home`, …). |
-| `to_snake(name)` | `feature_importance.py` | Converts a CamelCase feature name to snake_case, e.g. `OddHome` → `odd_home`. |
+| `to_snake(feature_name)` | `feature_importance.py` | Converts a CamelCase feature name to snake_case, e.g. `OddHome` → `odd_home`. |
 | `get_model_metrics()` | `model_metrics.py` | Reads `model_comparison.json` and returns the 6-feature model's test AUC, accuracy and F1, rounded to 2 decimals. |
 | `get_all_models_comparison()` | `model_metrics.py` | Reads `model_comparison.json` and returns all 3 models with their metrics (4 decimals) and feature importance, plus the summary. |
-| `get_data_stats()` | `data_stats.py` | Queries `fact_matches` joined with `dim_division` and `dim_date`, and returns the match count, league count, and first and last season. |
+| `get_data_stats()` | `data_stats.py` | Reads the `v_data_stats` view and returns the match count, league count, and first and last season. |
 
-The model stores its features by position (`0`–`5`), not by name. `predict_home_no_lose()` and `get_feature_importance()` rely on `FEATURE_COLS_6` in `backend/common/constants.py` listing the features in the order the model was trained with. Don't reorder that list without retraining the model.
+The model stores its features by position (`0`–`5`), not by name. `predict_home_no_lose()` and `get_feature_importance()` rely on `FEATURE_COLUMNS_6` in `backend/common/constants.py` listing the features in the order the model was trained with. Don't reorder that list without retraining the model.
 
 Example, calling a service directly from the `backend` directory:
 
@@ -173,6 +176,9 @@ predict_home_no_lose({
 |---|---|---|
 | `OddsPredictionRequest` | `odds_prediction_request.py` | Body of `POST /predict/home-no-lose`. Validates each field's range and supplies the example shown in Swagger. |
 | `OddsPredictionResponse` | `odds_prediction_response.py` | Response of `POST /predict/home-no-lose`. |
+| `FeatureImportanceResponse` | `feature_importance_response.py` | Response of `GET /predict/feature-importance`. |
+| `ModelMetricsResponse` | `model_metrics_response.py` | Response of `GET /predict/model-metrics`. |
+| `DataStatsResponse` | `data_stats_response.py` | Response of `GET /predict/data-stats`. |
 
 ### `routers/predict.py`
 
@@ -180,7 +186,8 @@ predict_home_no_lose({
 |---|---|
 | One function per endpoint | Calls the matching service. The function's docstring becomes the endpoint description in Swagger. |
 | `errors_as_http_500(endpoint)` | Decorator that turns any exception into an HTTP 500 response with the error message. |
-| `example(body)` | Builds the example response that Swagger shows for an endpoint. |
+| `to_model_features(request)` | Maps the request fields to the model's feature names. |
+| `example(example_body)` | Builds the example response that Swagger shows for an endpoint. |
 
 ## Updating the documentation
 
@@ -195,6 +202,12 @@ After changing the API, regenerate the files in `docs/api/` from the `backend` d
 
 ```bash
 python -m api.export_docs
+```
+
+The frontend's types and Zod schemas are generated from `docs/api/openapi.json`. Regenerate them from the `frontend` directory:
+
+```bash
+pnpm generate
 ```
 
 Then update this page if an endpoint, field or function was added, removed or changed.

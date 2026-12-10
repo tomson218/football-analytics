@@ -9,42 +9,56 @@ import mysql.connector
 import os
 import sys
 
-# Add database/ directory to path to import tables/ and views/ packages
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# Add backend/ and database/ to path to import common/, tables/ and views/ packages
+database_dir = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(database_dir))
+sys.path.insert(0, database_dir)
+from common.constants import DB_NAME
 from db_config import get_db_host
 from tables import TABLES
 from views import VIEWS
 
-# Connect to MySQL server (without selecting a database, to create it first)
-host_config = get_db_host()
-cnx = mysql.connector.connect(**host_config)
-cur = cnx.cursor()
 
-# Create data warehouse database if it doesn't exist
-db_name = "football_dw"
-cur.execute(f"CREATE DATABASE IF NOT EXISTS {db_name} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;")
-cur.execute(f"USE {db_name};")
-print(f"Data warehouse database '{db_name}' is ready.")
+def create_database(cursor):
+    """Create the data warehouse database if it doesn't exist and select it."""
+    cursor.execute(f"CREATE DATABASE IF NOT EXISTS {DB_NAME} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;")
+    cursor.execute(f"USE {DB_NAME};")
+    print(f"Data warehouse database '{DB_NAME}' is ready.")
 
-# Execute table creation queries
-for i, query in enumerate(TABLES, 1):
+
+def create_object(cursor, object_type, position, create_sql):
+    """Create one table or view; report a failure without stopping."""
     try:
-        cur.execute(query)
-        print(f"[+] Table {i} created successfully.")
-    except mysql.connector.Error as err:
-        print(f"[-] Error creating table {i}: {err}")
+        cursor.execute(create_sql)
+        print(f"[+] {object_type.capitalize()} {position} created successfully.")
+    except mysql.connector.Error as error:
+        print(f"[-] Error creating {object_type} {position}: {error}")
 
-# Execute view creation queries
-for i, query in enumerate(VIEWS, 1):
-    try:
-        cur.execute(query)
-        print(f"[+] View {i} created successfully.")
-    except mysql.connector.Error as err:
-        print(f"[-] Error creating view {i}: {err}")
 
-# Commit changes and close connection
-cnx.commit()
-cur.close()
-cnx.close()
+def create_objects(cursor, object_type, create_statements):
+    """Create all tables or all views."""
+    for position, create_sql in enumerate(create_statements, 1):
+        create_object(cursor, object_type, position, create_sql)
 
-print(f"\nData warehouse schema initialized: {len(TABLES)} tables and {len(VIEWS)} views in {db_name}!")
+
+def create_schema(cursor):
+    """Create the database with its tables and views."""
+    create_database(cursor)
+    create_objects(cursor, "table", TABLES)
+    create_objects(cursor, "view", VIEWS)
+
+
+def main():
+    """Connect to the server and create the warehouse schema."""
+    # Connect to the server without selecting a database, to create it first
+    connection = mysql.connector.connect(**get_db_host())
+    cursor = connection.cursor()
+    create_schema(cursor)
+    connection.commit()
+    cursor.close()
+    connection.close()
+    print(f"\nData warehouse schema initialized: {len(TABLES)} tables and {len(VIEWS)} views in {DB_NAME}!")
+
+
+if __name__ == "__main__":
+    main()

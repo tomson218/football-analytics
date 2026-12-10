@@ -1,56 +1,39 @@
 """
-dim_date.py — Load dim_date with date attributes.
+dim_date.py — Load dim_date: one row for every day between the first and the last match.
 """
-import pandas as pd
-from datetime import date, timedelta
+from batching import insert_in_batches
+from common.constants import BATCH_SIZE, DAY_NAMES, FIRST_WEEKEND_DAY, MONTH_NAMES
+from id_map import fetch_id_map
+from match_dates import each_day, match_date_range
 
-
-def load_dim_date(cnx, cursor, df_matches, date_to_season, batch_size, day_names, month_names):
-    """STEP 9: Load dim_date."""
-    print('9. Loading dim_date...')
-
-    match_dates = pd.to_datetime(df_matches['MatchDate'], errors='coerce').dropna()
-    min_date = match_dates.min().date()
-    max_date = match_dates.max().date()
-
-    date_records = []
-    current_date = min_date
-    while current_date <= max_date:
-        date_key = int(current_date.strftime('%Y%m%d'))
-        year = current_date.year
-        quarter = (current_date.month - 1) // 3 + 1
-        month = current_date.month
-        day = current_date.day
-        day_of_week = current_date.weekday()
-        day_name = day_names[day_of_week]
-        month_name = month_names[month - 1]
-        season_name = date_to_season.get(current_date)
-        is_weekend = 1 if day_of_week >= 5 else 0
-        is_weekday = 1 if day_of_week < 5 else 0
-
-        date_records.append((
-            date_key, current_date, year, quarter, month, day,
-            day_of_week, day_name, month_name, season_name,
-            is_weekend, is_weekday
-        ))
-        current_date += timedelta(days=1)
-
-    for i in range(0, len(date_records), batch_size):
-        batch = date_records[i:i + batch_size]
-        cursor.executemany("""
+INSERT_SQL = """
             INSERT INTO dim_date (
-                date_key, full_date, year, quarter, month, day,
+                date_id, full_date, year, quarter, month, day,
                 day_of_week, day_name, month_name, season_name,
                 is_weekend, is_weekday
             ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-        """, batch)
-        cnx.commit()
-    print(f'   Loaded {len(date_records)} dates.')
+        """
 
-    # Build map: date -> date_key
-    date_to_key = {}
-    cursor.execute("SELECT date_key, full_date FROM dim_date")
-    for dk, fd in cursor.fetchall():
-        date_to_key[fd] = dk
 
-    return date_to_key
+def build_date_record(day, season_name):
+    """Return the dim_date row of one day. season_name is None for days between seasons."""
+    date_id = int(day.strftime('%Y%m%d'))  # e.g. 20200815
+    quarter = (day.month - 1) // 3 + 1
+    weekday = day.weekday()  # 0 = Monday, 6 = Sunday
+    is_weekend = 1 if weekday >= FIRST_WEEKEND_DAY else 0
+
+    return (
+        date_id, day, day.year, quarter, day.month, day.day,
+        weekday, DAY_NAMES[weekday], MONTH_NAMES[day.month - 1], season_name,
+        is_weekend, 1 - is_weekend,
+    )
+
+
+def load_dim_date(connection, cursor, matches, date_to_season):
+    """STEP 9: Load dim_date and return a map date -> date_id."""
+    print('9. Loading dim_date...')
+    first_day, last_day = match_date_range(matches)
+    records = [build_date_record(day, date_to_season.get(day)) for day in each_day(first_day, last_day)]
+    insert_in_batches(connection, cursor, INSERT_SQL, records, BATCH_SIZE)
+    print(f'   Loaded {len(records)} dates.')
+    return fetch_id_map(cursor, "SELECT dt.date_id, dt.full_date FROM dim_date AS dt")

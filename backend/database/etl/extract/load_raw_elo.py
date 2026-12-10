@@ -1,23 +1,19 @@
 """
-load_raw_elo.py — Load eloRatings.csv → raw_eloRatings (DW).
+load_raw_elo.py — Load raw_eloRatings.csv -> raw_eloRatings (DW), only the configured date range.
 """
-import pandas as pd
 import os
+import pandas as pd
+from batching import insert_in_batches
+from common.constants import BATCH_SIZE, END_DATE, RAW_CSV_DIR, START_DATE
+
+INSERT_SQL = "INSERT INTO raw_eloRatings (date, club, country, elo) VALUES (%s, %s, %s, %s)"
 
 
-def load_raw_elo(cnx, cursor, csv_dir, start_date, end_date, batch_size):
-    """Load eloRatings.csv → raw_eloRatings (DW)."""
+def load_raw_elo(connection, cursor):
+    """Load raw_eloRatings.csv into raw_eloRatings."""
     print('   2a. Loading eloRatings.csv -> raw_eloRatings (DW)...')
-    df_raw_elo = pd.read_csv(os.path.join(csv_dir, 'raw_eloRatings.csv'))
-    df_raw_elo = df_raw_elo[pd.to_datetime(df_raw_elo['date']).between(start_date, end_date)]
-    elo_rows = df_raw_elo.values.tolist()
-
-    for i in range(0, len(elo_rows), batch_size):
-        batch = elo_rows[i:i + batch_size]
-        cursor.executemany(
-            "INSERT INTO raw_eloRatings (date, club, country, elo) VALUES (%s, %s, %s, %s)",
-            batch
-        )
-        cnx.commit()
-    print(f'   Loaded {len(elo_rows)} Elo records to raw_eloRatings (DW).')
-    return len(elo_rows)
+    elo = pd.read_csv(os.path.join(RAW_CSV_DIR, 'raw_eloRatings.csv'))
+    elo = elo[elo['date'].between(START_DATE, END_DATE)]
+    rows = elo.values.tolist()
+    insert_in_batches(connection, cursor, INSERT_SQL, rows, BATCH_SIZE)
+    print(f'   Loaded {len(rows)} Elo records to raw_eloRatings (DW).')
