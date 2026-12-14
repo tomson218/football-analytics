@@ -21,7 +21,7 @@ catboost_6feat.cbm -> FastAPI (backend/api) -> React app (frontend)
 From the repository root (`.env` is required, see README):
 
 ```bash
-docker compose up -d       # everything: MySQL :3307, API :8080, web :5173
+docker compose up -d       # everything: MySQL :3307, test MySQL :3308, API :8080, web :5173
 docker compose up -d db    # database only
 ```
 
@@ -40,6 +40,7 @@ python ml_exploratory_analysis/testing.py
 python -m uvicorn api.main:app --reload --port 8080
 python -m api.export_docs                            # regenerate docs/api/
 python -m pytest                                     # needs requirements-dev.txt
+python -m pytest -m integration                      # needs the test-db service
 ```
 
 From `frontend/` (use pnpm, not npm):
@@ -51,10 +52,11 @@ pnpm format          # Prettier
 pnpm format:check
 pnpm lint
 pnpm test            # Vitest
+pnpm test:e2e        # Playwright; starts or reuses the API and the dev server
 pnpm build           # includes type checking
 ```
 
-For frontend changes, run `pnpm format`, `pnpm lint` (no errors or warnings), `pnpm test` and `pnpm build`. For backend changes, run `python -m pytest`. The unit tests do not use a database: for SQL changes also run the affected script on one, and say so if you could not.
+For frontend changes, run `pnpm format`, `pnpm lint` (no errors or warnings), `pnpm test` and `pnpm build`, and `pnpm test:e2e` when the prediction form, the API client or the API changes. For backend changes, run `python -m pytest`. The unit tests do not use a database. For ETL, SQL or database API changes also run `python -m pytest -m integration` against the `test-db` service (`football_dw_test` on port 3308, data in memory), and say so if you could not. Integration tests live in `backend/tests/integration/`, are marked `integration`, and read their input from `tests/integration/data/`; never point them at `football_dw` or `backend/csv/`.
 
 ## Skills
 
@@ -69,6 +71,8 @@ Multi-step procedures are in `.claude/skills/`: `change-api`, `change-schema`, `
 - **Model features**: `FEATURE_COLUMNS_*` in `backend/common/constants.py`. Changing the 6-feature set also affects the API request, predict router and frontend form.
 - **Pipeline steps**: both `backend/scripts/bat/` and `backend/scripts/sh/`.
 - **Retraining**: update the metrics in README from `results/model_comparison.json`.
+- **Tests**: after adding or removing tests, update the counts in the Tests table of README (`python -m pytest --collect-only -q`, with `-m integration`; `pnpm test`; `pnpm exec playwright test --list`).
+- **Environment variables**: a new or removed variable goes into `.env.example` with a short comment.
 - **Checks**: `.github/workflows/ci.yml` runs the checks of the `check-project` skill. A check added to one belongs in the other.
 - **Dockerfiles**: each has a `development` stage (used by `docker-compose.yaml`) and a `production` stage (built by CI and published by `cd.yml`). Change both when dependencies or the start command change.
 
@@ -78,14 +82,16 @@ Multi-step procedures are in `.claude/skills/`: `change-api`, `change-schema`, `
 - Name boolean helpers and variables as positive predicates: `is_valid`, `has_elo` (Python) or `isDefined` (TypeScript), never `is_not_valid` or `isInvalid`.
 - Backend: keep the code simple and direct. A function may do a few related steps (a script's `main()` runs the whole script in order, with short comments). Write a separate helper only when it is reused, tested or makes the code clearly easier to read; don't split code into one-line helpers.
 - **WARNING: never use `import * as X`** (such as `import * as React`). Import the specific hook, function or type: `import { useState, type ReactNode } from 'react'`. ESLint reports this as a warning.
-- **WARNING: no complex conditions in JSX.** A simple ternary on a variable is fine (`{isOpen ? <A /> : <B />}`). Put anything with `&&`, `||`, a comparison or a call into a named variable above the `return` (`const isInRange = isAboveMin && isBelowMax`). Never nest ternaries. ESLint reports these as warnings.
+- **WARNING: simple conditions in JSX.** Show or hide an element with `{isOpen && <A />}`, never `{isOpen ? <A /> : null}`; use a ternary only to choose between two elements (`{isOpen ? <A /> : <B />}`). The condition is always a named variable, not a property or an expression. Give each comparison its own variable above the `return`, then combine them: `const isAboveMin = x > 7; const isBelowMax = x < 9; const isInRange = isAboveMin && isBelowMax;`. Never nest ternaries. ESLint reports these as warnings.
 - Prefer semantic HTML5 tags (`header`, `section`, `article`, `footer`, `nav`, `ul`, `fieldset`, `hgroup`, headings) over `div`. Components use no `div`; for layout use a fragment, `span` or the CSS of `#root` in `index.css`. The only `div` is the React mount point in `index.html`.
 - **WARNING: one component per file**, named after the component. Child components go in a subfolder next to their parent (`layout/footer/`, `prediction/field/`), and props shared by several components in `frontend/src/types/`. ESLint reports this as a warning. Exception: a shadcn/ui component in `components/ui/` stays in one file with all its parts (`Card.tsx` holds `Card`, `CardHeader`, ...); never split it.
 - Frontend-only types live in `frontend/src/types/`, one per file. Only the props of a single component may stay in its file.
 - Custom hooks, one per file, named `use-something.ts`: hooks that read data go in `frontend/src/api/queries/`, hooks that send data in `frontend/src/api/mutations/`, all others in `frontend/src/hooks/`.
+- UI elements: use the shadcn/ui components in `components/ui/` (`Button`, `Card`, `Input`, `Label`, `Spinner`) instead of plain `button`, `input`, `label` or a hand-made loading icon. Add a new one with the shadcn CLI.
+- Styles live in `frontend/src/index.css`: the brand palette in `@theme` (use `brand-*`, never a raw palette such as `indigo-*`), the shadcn/ui tokens (`--primary`, `--border`, ...) in `:root`, and one class per styled element written with `@apply`. These classes are outside any CSS layer, so they win over the Tailwind utilities inside the shadcn/ui components. JSX uses only these class names (`className="field-input"`), no Tailwind utilities; a computed value such as a bar width may use `style`.
 - Prettier formats the frontend; do not format it by hand.
 - Use clear names that say what a variable holds (`matches`, `connection`, `column`). In the backend the usual short names of the libraries are fine (`df`, `X_train`, `y_test`), and so are short loop variables in a one-line comprehension.
-- Tests: pytest in `backend/tests/`, Vitest next to the tested file (`Name.test.tsx`). **Never use Jest or any package with Jest in its name**, including `@testing-library/jest-dom`.
+- Tests: pytest in `backend/tests/`, Vitest next to the tested file (`Name.test.tsx`), Playwright in `frontend/e2e/` (`name.spec.ts`), run against the real API. **Never use Jest or any package with Jest in its name**, including `@testing-library/jest-dom`.
 - Every test stores the outcome in `result` and the correct value in `expected`, and compares them in one assertion. These two names are fine although they are generic. With `parametrize` or `it.each`, `expected` is a parameter. Mocked or invalid input belongs above `result`.
 - Frontend tests are grouped with `describe`: the outer one names the component or function, nested ones the situation.
 - Test functions need no docstring; their name says what is tested. Test modules do.
@@ -122,6 +128,5 @@ Do not treat these as intended behaviour. Remove each entry once fixed.
 - `clean.py` imputes with statistics from the full dataset, including test rows.
 - Model results have no majority-class or bookmaker baseline.
 - `export_raw.py` overwrites the ETL's input CSVs (see Safety).
-- `main_dw_db.py` hardcodes `football_dw` and ignores `YOUR_DB_NAME`.
 - `sample_dw_queries.sql` queries Manchester City, but the warehouse has no Premier League matches.
 - Python dependencies are unpinned.
