@@ -6,14 +6,17 @@ import tseslint from 'typescript-eslint';
 import prettier from 'eslint-config-prettier';
 import { defineConfig, globalIgnores } from 'eslint/config';
 
-// A condition must be a plain variable when it decides which JSX to render
-const COMPLEX = ':matches(LogicalExpression, BinaryExpression, CallExpression)';
+// A condition in JSX must be a named variable (isOpen), never an expression or a property (a.b, x > 7)
 const RENDERS_JSX = ':matches([consequent.type=/^JSX/], [alternate.type=/^JSX/])';
-const COMPLEX_JSX_CONDITION = [
-    `ConditionalExpression${RENDERS_JSX} > ${COMPLEX}.test`,
-    `LogicalExpression[right.type=/^JSX/] > ${COMPLEX}.left`,
-    `JSXExpressionContainer > ConditionalExpression > ${COMPLEX}.test`,
+const JSX_CONDITION_NOT_A_VARIABLE = [
+    `ConditionalExpression${RENDERS_JSX} > :not(Identifier).test`,
+    'LogicalExpression[right.type=/^JSX/] > :not(Identifier).left',
+    'JSXExpressionContainer > ConditionalExpression > :not(Identifier).test',
 ].join(', ');
+// {isOpen ? <A /> : null} is written {isOpen && <A />}
+// x > 7 || x > 9 is written with one variable per comparison: isAboveMin || isAboveLimit
+const COMPARISON_IN_LOGICAL_EXPRESSION = 'LogicalExpression > BinaryExpression';
+const TERNARY_WITH_NULL = `ConditionalExpression${RENDERS_JSX}:matches([alternate.raw="null"], [consequent.raw="null"])`;
 const NESTED_JSX_TERNARY = 'JSXExpressionContainer ConditionalExpression > ConditionalExpression';
 
 // A top-level function or variable that renders a component
@@ -40,8 +43,17 @@ const SYNTAX_RULES = [
         message: "Do not use `import * as X`. Import the specific names, e.g. `import { useState } from 'react'`.",
     },
     {
-        selector: COMPLEX_JSX_CONDITION,
-        message: 'Move this condition into a named variable above the return and use the variable in JSX.',
+        selector: JSX_CONDITION_NOT_A_VARIABLE,
+        message:
+            'Move this condition into a named variable above the return (one variable per comparison) and use the variable in JSX.',
+    },
+    {
+        selector: COMPARISON_IN_LOGICAL_EXPRESSION,
+        message: 'Give each comparison its own named variable, then combine the variables.',
+    },
+    {
+        selector: TERNARY_WITH_NULL,
+        message: 'Use `condition && <Element />` instead of a ternary with null.',
     },
     {
         selector: NESTED_JSX_TERNARY,
@@ -50,7 +62,7 @@ const SYNTAX_RULES = [
 ];
 
 export default defineConfig([
-    globalIgnores(['dist']),
+    globalIgnores(['dist', 'test-results', 'playwright-report']),
     {
         files: ['**/*.{ts,tsx}'],
         extends: [

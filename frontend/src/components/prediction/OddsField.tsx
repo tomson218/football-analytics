@@ -18,17 +18,14 @@ export function OddsField({ fieldName }: { fieldName: FieldName }) {
     const importancePercent = importance?.[fieldName];
     const hasImportance = importancePercent !== undefined;
     const errorMessage = formState.errors[fieldName]?.message;
+    const hasError = errorMessage !== undefined;
 
     return (
         <>
-            <Label htmlFor={fieldName} className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+            <Label htmlFor={fieldName} className="field-label">
                 <Icon size={14} />
                 {label}
-                {hasImportance ? (
-                    <span className="text-[10px] font-medium text-indigo-500 bg-indigo-50 px-1.5 py-0.5 rounded">
-                        {importancePercent}%
-                    </span>
-                ) : null}
+                {hasImportance && <span className="field-importance">{importancePercent}%</span>}
             </Label>
             <Input
                 id={fieldName}
@@ -37,10 +34,10 @@ export function OddsField({ fieldName }: { fieldName: FieldName }) {
                 max={max}
                 step={step}
                 placeholder={placeholder}
-                className="h-10"
+                className="field-input"
                 {...register(fieldName, { valueAsNumber: true })}
             />
-            {errorMessage ? <p className="text-xs text-red-500">{errorMessage}</p> : null}
+            {hasError && <p className="field-error">{errorMessage}</p>}
         </>
     );
 }
