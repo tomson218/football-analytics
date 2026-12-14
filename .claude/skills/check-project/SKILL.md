@@ -5,7 +5,7 @@ description: Run all checks of this project (Prettier, ESLint, types, build, gen
 
 # Check the project
 
-Run the checks for the side you changed. The unit tests do not use a database or a real browser.
+Run the checks for the side you changed. The unit tests do not use a database or a real browser; the integration tests use the `test-db` service, and the end-to-end tests a real Chromium with the real API.
 
 ## Backend
 
@@ -14,7 +14,10 @@ From `backend/`:
 ```bash
 python -m api.export_docs
 python -m pytest          # needs: pip install -r requirements-dev.txt
+python -m pytest -m integration   # needs: docker compose up -d test-db
 ```
+
+Run the integration tests after changes to the ETL, the SQL or the API endpoints that read the database. They only use `football_dw_test`.
 
 From the repository root (needs `pip install -r requirements-docs.txt`):
 
@@ -35,7 +38,10 @@ pnpm format
 pnpm exec eslint . --max-warnings 0
 pnpm test
 pnpm build
+pnpm test:e2e      # needs: pnpm exec playwright install chromium, and the backend dependencies
 ```
+
+Run the end-to-end tests after changes to the prediction form, the API client or the API.
 
 ## Generated files
 
@@ -43,4 +49,4 @@ pnpm build
 
 ## Report
 
-Say which checks ran and their result. Name everything that was not tested (database, Docker, browser, retraining).
+Say which checks ran and their result. Name everything that was not tested (integration tests, end-to-end tests, Docker, retraining).

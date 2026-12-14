@@ -15,6 +15,16 @@ The main component is a form with 6 fields: 5 bookmaker odds fields and 1 Asian 
 - **Loading state** — Spinner shown while waiting for the prediction.
 - **Result display** — Shows predicted probability, implied probability, and whether it's a value bet.
 
+## Styles
+
+All styles are in `src/index.css`:
+
+- **Brand colors** in `@theme`: `brand-50` … `brand-700` and `brand-end`.
+- **shadcn/ui tokens** in `:root` (`--primary`, `--border`, `--ring`, ...). The `Button`, `Card`, `Input`, `Label` and `Spinner` components in `components/ui/` take their colors from them; `--primary` is the brand color.
+- **One class per styled element** (`site-header`, `prediction-card`, `field-input`, ...) built with Tailwind's `@apply`. They are outside any CSS layer, so they can adjust a shadcn/ui component.
+
+Components use only these class names, so a change of the look happens in that one file.
+
 ## Tech Stack
 
 | Technology           | Purpose                                       |
@@ -22,8 +32,8 @@ The main component is a form with 6 fields: 5 bookmaker odds fields and 1 Asian 
 | React 19             | UI framework                                  |
 | TypeScript           | Type safety                                   |
 | Vite                 | Build tool and dev server                     |
-| Tailwind CSS         | Utility-first styling                         |
-| shadcn/ui (Radix UI) | Accessible UI primitives                      |
+| Tailwind CSS         | Styles, applied in the classes of `index.css` |
+| shadcn/ui (Radix UI) | Button, Card, Input, Label and Spinner        |
 | TanStack Query       | Server state management (queries + mutations) |
 | React Hook Form      | Form state management                         |
 | Zod v4               | Schema validation                             |
@@ -39,32 +49,28 @@ frontend/src/
 │   ├── generated/              # Types and Zod schemas generated from the backend (do not edit)
 │   ├── mutations/              # Hooks that send data: POST /predict/home-no-lose
 │   └── queries/                # Hooks that read data: data stats, feature importance, model metrics
-├── components/                 # One component per file
+├── components/                 # One component per file, semantic HTML5 tags, no div
 │   ├── layout/
-│   │   ├── Header.tsx          # Its parts are in header/
-│   │   └── Footer.tsx          # Its parts are in footer/
+│   │   ├── Header.tsx          # Title and links
+│   │   └── Footer.tsx          # Project, data and model information
 │   ├── prediction/
 │   │   ├── PredictionForm.tsx  # Connects the form, the mutation and the result
-│   │   ├── OddsForm.tsx        # Form layout
-│   │   ├── OddsColumn.tsx      # Titled group of fields
+│   │   ├── OddsForm.tsx        # Form layout and Predict button
 │   │   ├── OddsField.tsx       # Label, input and error of one field
 │   │   ├── ResultDisplay.tsx   # Prediction result
-│   │   ├── field-config.ts     # Labels, icons and hints of each field
-│   │   ├── field/              # Parts of OddsField
-│   │   ├── result/             # Parts of ResultDisplay
-│   │   └── ...                 # FormHeader, SubmitButton, ErrorMessage
-│   └── ui/                     # shadcn/ui primitives (a component and its parts share one file)
+│   │   └── field-config.ts     # Labels, icons and hints of each field
+│   └── ui/                     # shadcn/ui components (Button, Card, Input, Label, Spinner)
 ├── hooks/                      # Other custom hooks
 │   └── use-odds-form.ts        # React Hook Form setup
 ├── types/                      # All shared types (one file per type)
 ├── lib/                        # Helper functions
-│   ├── utils.ts                # Shared helpers
+│   ├── utils.ts                # formatPercent
 │   ├── odds-error.ts           # Validation messages
-│   ├── odds-limits.ts          # Input range of each field
-│   └── value-bet.ts            # Value bet label and color
+│   └── odds-limits.ts          # Input range of each field
+├── test/                       # Test helpers: providers and API mocks
 ├── App.tsx                     # Root component
 ├── main.tsx                    # Entry point (QueryClientProvider)
-└── index.css                   # Tailwind + shadcn CSS variables
+└── index.css                   # All styles: brand colors, shadcn/ui tokens, one class per element
 ```
 
 ## Quick Start
@@ -103,6 +109,7 @@ pnpm format:check    # check formatting only
 pnpm lint            # ESLint
 pnpm test            # unit tests (Vitest)
 pnpm test:watch      # rerun the tests on every change
+pnpm test:e2e        # end-to-end tests (Playwright), see e2e/
 ```
 
 ### Build for Production

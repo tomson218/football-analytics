@@ -1,6 +1,6 @@
 """
 main_dw_db.py — Orchestrator that creates the data warehouse schema
-in the football_dw database.
+in the database named by YOUR_DB_NAME (football_dw by default).
 
 Imports table definitions from `tables/` and views from `views/`,
 then executes them on the MySQL server.
@@ -13,17 +13,16 @@ import sys
 database_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(database_dir))
 sys.path.insert(0, database_dir)
-from common.constants import DB_NAME
-from db_config import get_db_host
+from db_config import get_db_config, get_db_host
 from tables import TABLES
 from views import VIEWS
 
 
-def create_database(cursor):
+def create_database(cursor, db_name):
     """Create the data warehouse database if it doesn't exist and select it."""
-    cursor.execute(f"CREATE DATABASE IF NOT EXISTS {DB_NAME} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;")
-    cursor.execute(f"USE {DB_NAME};")
-    print(f"Data warehouse database '{DB_NAME}' is ready.")
+    cursor.execute(f"CREATE DATABASE IF NOT EXISTS {db_name} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;")
+    cursor.execute(f"USE {db_name};")
+    print(f"Data warehouse database '{db_name}' is ready.")
 
 
 def create_object(cursor, object_type, position, create_sql):
@@ -41,9 +40,9 @@ def create_objects(cursor, object_type, create_statements):
         create_object(cursor, object_type, position, create_sql)
 
 
-def create_schema(cursor):
+def create_schema(cursor, db_name):
     """Create the database with its tables and views."""
-    create_database(cursor)
+    create_database(cursor, db_name)
     create_objects(cursor, "table", TABLES)
     create_objects(cursor, "view", VIEWS)
 
@@ -51,13 +50,14 @@ def create_schema(cursor):
 def main():
     """Connect to the server and create the warehouse schema."""
     # Connect to the server without selecting a database, to create it first
+    db_name = get_db_config()["database"]
     connection = mysql.connector.connect(**get_db_host())
     cursor = connection.cursor()
-    create_schema(cursor)
+    create_schema(cursor, db_name)
     connection.commit()
     cursor.close()
     connection.close()
-    print(f"\nData warehouse schema initialized: {len(TABLES)} tables and {len(VIEWS)} views in {DB_NAME}!")
+    print(f"\nData warehouse schema initialized: {len(TABLES)} tables and {len(VIEWS)} views in {db_name}!")
 
 
 if __name__ == "__main__":
