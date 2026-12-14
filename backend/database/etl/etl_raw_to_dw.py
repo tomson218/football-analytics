@@ -38,7 +38,8 @@ from export_dimensions import export_dimension_tables
 from print_summary import print_summary
 
 
-def main():
+def main(raw_csv_dir=RAW_CSV_DIR, clean_csv_dir=CLEAN_CSV_DIR):
+    """Run the whole ETL. The integration tests pass their own CSV folders."""
     print('Connecting to football_dw database...')
     connection = mysql.connector.connect(**get_db_config(), use_pure=True)
     cursor = connection.cursor()
@@ -46,9 +47,9 @@ def main():
     # extract
     truncate_raw_tables(connection, cursor)
     print('2. Loading raw data from CSV to football_dw...')
-    load_raw_elo(connection, cursor)
-    load_raw_matches(connection, cursor)
-    export_raw_data(cursor, RAW_CSV_DIR)
+    load_raw_elo(connection, cursor, raw_csv_dir)
+    load_raw_matches(connection, cursor, raw_csv_dir)
+    export_raw_data(cursor, raw_csv_dir)
 
     # transform
     matches = fetch_dataframe(cursor, "SELECT rm.* FROM raw_Matches AS rm")
@@ -59,15 +60,15 @@ def main():
     truncate_dw_tables(connection, cursor)
     dimension_maps = load_dimensions(connection, cursor, matches, elo_ratings)
     load_fact_matches(connection, cursor, matches, dimension_maps)
-    export_dimension_tables(cursor, CLEAN_CSV_DIR)
+    export_dimension_tables(cursor, clean_csv_dir)
     print_summary(cursor)
 
     cursor.close()
     connection.close()
 
     print('\nData warehouse loaded successfully!')
-    print(f'Raw data saved to: {RAW_CSV_DIR}')
-    print(f'Dimension data saved to: {CLEAN_CSV_DIR}')
+    print(f'Raw data saved to: {raw_csv_dir}')
+    print(f'Dimension data saved to: {clean_csv_dir}')
 
 
 if __name__ == '__main__':
