@@ -25,6 +25,12 @@ The web app sends bookmaker odds and the Asian Handicap to the API, which return
 |---|---|
 | ![Prediction form before entering odds](docs/images/frontend/frontend_form_empty.png) | ![Prediction form with entered odds and the result](docs/images/frontend/frontend_form_result.png) |
 
+On a phone (375 px wide) the two odds groups stack into one column, the header stays on one line, and on submit the first invalid field scrolls into view below the sticky header:
+
+| Odds entered | Prediction returned | Out-of-range and empty fields |
+|---|---|---|
+| <img src="docs/images/frontend/frontend_phone_form.png" alt="Prediction form on a phone with entered odds" width="250"> | <img src="docs/images/frontend/frontend_phone_result.png" alt="Prediction result on a phone" width="250"> | <img src="docs/images/frontend/frontend_phone_error.png" alt="Validation messages on a phone" width="250"> |
+
 The API is documented in [docs/API.md](docs/API.md), covering its endpoints, request and response fields, and Python functions. With the API running, interactive Swagger docs are at `http://localhost:8080/docs`; a standalone copy is in [docs/api/index.html](docs/api/index.html).
 
 The Python code is documented with [MkDocs](https://www.mkdocs.org/) and [mkdocstrings](https://mkdocstrings.github.io/): every function with its description, parameters and source code. To read it, run from the repository root:
@@ -234,7 +240,7 @@ Steps 3–6 can also be run with the scripts in the `backend` directory: `script
 | Backend | Unit | pytest | 349 | ETL steps, cleaning, SQL of tables and views, statistics, ML, API | nothing |
 | Backend | Integration | pytest | 5 | schema and ETL on a real MySQL, `/predict/data-stats` on its data | `test-db` service |
 | Frontend | Unit | Vitest | 59 | components, hooks and helpers in jsdom, with a mocked API | nothing |
-| Frontend | End-to-end | Playwright | 3 | the prediction form in Chromium, from input to result, with the real API | backend dependencies, Chromium |
+| Frontend | End-to-end | Playwright | 6 | the prediction form in Chromium, from input to result, with the real API; the layout on a small phone | backend dependencies, Chromium |
 
 The counts include every case of a parametrized test. All four run in CI on every pull request.
 
