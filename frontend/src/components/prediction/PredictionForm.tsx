@@ -37,7 +37,7 @@ export function PredictionForm() {
                 </hgroup>
             </CardHeader>
 
-            <CardContent>
+            <CardContent className="prediction-card-content">
                 <FormProvider {...oddsForm}>
                     <OddsForm isPending={prediction.isPending} onSubmit={submitOdds} />
                 </FormProvider>
