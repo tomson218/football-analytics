@@ -1,4 +1,4 @@
-import { BarChart3, Target, TrendingUp } from 'lucide-react';
+import { BarChart3, Target, TrendingUp, type LucideIcon } from 'lucide-react';
 import { useFormContext } from 'react-hook-form';
 import type { OddsPredictionRequest } from '@/api/generated/types.gen';
 import { Button } from '@/components/ui/Button';
@@ -6,13 +6,10 @@ import { Spinner } from '@/components/ui/Spinner';
 import { OddsField } from '@/components/prediction/OddsField';
 import type { FieldName } from '@/types/field-name';
 
-const averageOddsFields: FieldName[] = ['odd_home', 'odd_away'];
-const maxOddsFields: FieldName[] = ['max_home', 'max_draw', 'max_away'];
-
-const narrowOnMobile = 'max-w-md mx-auto sm:max-w-none';
-
-const legendClass =
-    'w-full flex items-center gap-2 pb-2 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500';
+const oddsGroups: { title: string; Icon: LucideIcon; fieldNames: FieldName[] }[] = [
+    { title: 'Average Odds', Icon: BarChart3, fieldNames: ['odd_home', 'odd_away'] },
+    { title: 'Max Odds', Icon: TrendingUp, fieldNames: ['max_home', 'max_draw', 'max_away'] },
+];
 
 interface OddsFormProps {
     isPending: boolean;
@@ -22,59 +19,38 @@ interface OddsFormProps {
 export function OddsForm({ isPending, onSubmit }: OddsFormProps) {
     const { handleSubmit } = useFormContext<OddsPredictionRequest>();
 
-    return (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-            <section aria-label="Bookmaker odds" className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${narrowOnMobile}`}>
-                <fieldset className="min-w-0 space-y-3">
-                    <legend className={legendClass}>
-                        <BarChart3 size={12} />
-                        Average Odds
-                    </legend>
-                    <ul className="space-y-3">
-                        {averageOddsFields.map((fieldName) => (
-                            <li key={fieldName} className="space-y-1.5">
-                                <OddsField fieldName={fieldName} />
-                            </li>
-                        ))}
-                    </ul>
-                </fieldset>
+    const submitText = isPending ? 'Predicting...' : 'Predict';
 
-                <fieldset className="min-w-0 space-y-3">
-                    <legend className={legendClass}>
-                        <TrendingUp size={12} />
-                        Max Odds
-                    </legend>
-                    <ul className="space-y-3">
-                        {maxOddsFields.map((fieldName) => (
-                            <li key={fieldName} className="space-y-1.5">
-                                <OddsField fieldName={fieldName} />
-                            </li>
-                        ))}
-                    </ul>
-                </fieldset>
+    return (
+        // noValidate: the browser would block the submit on min/max before Zod could show its messages
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="odds-form">
+            <section aria-label="Bookmaker odds" className="odds-groups">
+                {oddsGroups.map(({ title, Icon, fieldNames }) => (
+                    <fieldset key={title} className="odds-group">
+                        <legend className="odds-legend">
+                            <Icon size={12} />
+                            {title}
+                        </legend>
+                        <ul className="odds-list">
+                            {fieldNames.map((fieldName) => (
+                                <li key={fieldName} className="odds-field">
+                                    <OddsField fieldName={fieldName} />
+                                </li>
+                            ))}
+                        </ul>
+                    </fieldset>
+                ))}
             </section>
 
-            <section aria-label="Asian Handicap" className={`space-y-1.5 ${narrowOnMobile}`}>
+            <section aria-label="Asian Handicap" className="odds-handicap">
                 <OddsField fieldName="handi_size" />
             </section>
 
-            <footer className={narrowOnMobile}>
-                <Button
-                    type="submit"
-                    className="w-full h-11 text-base font-semibold bg-brand hover:from-indigo-700 hover:to-blue-700 shadow-lg shadow-indigo-200 transition-all duration-200"
-                    disabled={isPending}
-                >
-                    {isPending ? (
-                        <>
-                            <Spinner size={16} />
-                            Predicting...
-                        </>
-                    ) : (
-                        <>
-                            <Target size={16} />
-                            Predict
-                        </>
-                    )}
+            <footer className="odds-actions">
+                <Button type="submit" className="predict-button" disabled={isPending}>
+                    {/* aria-hidden: the button text already says it is loading */}
+                    {isPending ? <Spinner aria-hidden /> : <Target size={16} />}
+                    {submitText}
                 </Button>
             </footer>
         </form>

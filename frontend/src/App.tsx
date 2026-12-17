@@ -6,7 +6,7 @@ function App() {
     return (
         <>
             <Header />
-            <main className="flex-1 flex items-center justify-center p-4">
+            <main className="page-main">
                 <PredictionForm />
             </main>
             <Footer />

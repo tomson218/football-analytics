@@ -25,6 +25,12 @@ The web app sends bookmaker odds and the Asian Handicap to the API, which return
 |---|---|
 | ![Prediction form before entering odds](docs/images/frontend/frontend_form_empty.png) | ![Prediction form with entered odds and the result](docs/images/frontend/frontend_form_result.png) |
 
+On a phone (375 px wide) the two odds groups stack into one column, the header stays on one line, and on submit the first invalid field scrolls into view below the sticky header:
+
+| Odds entered | Prediction returned | Out-of-range and empty fields |
+|---|---|---|
+| <img src="docs/images/frontend/frontend_phone_form.png" alt="Prediction form on a phone with entered odds" width="250"> | <img src="docs/images/frontend/frontend_phone_result.png" alt="Prediction result on a phone" width="250"> | <img src="docs/images/frontend/frontend_phone_error.png" alt="Validation messages on a phone" width="250"> |
+
 The API is documented in [docs/API.md](docs/API.md), covering its endpoints, request and response fields, and Python functions. With the API running, interactive Swagger docs are at `http://localhost:8080/docs`; a standalone copy is in [docs/api/index.html](docs/api/index.html).
 
 The Python code is documented with [MkDocs](https://www.mkdocs.org/) and [mkdocstrings](https://mkdocstrings.github.io/): every function with its description, parameters and source code. To read it, run from the repository root:
@@ -171,20 +177,15 @@ There is no log for the 10-feature model, because a later run overwrote it. Each
 
 ### 1. Configuration
 
-Clone the repository and create a `.env` file in its root directory:
+Clone the repository and create a `.env` file from the example in its root directory, then set `YOUR_PASSWORD`:
 
 ```bash
 git clone https://github.com/tomson218/football-analytics.git
 cd football-analytics
+cp .env.example .env
 ```
 
-```env
-YOUR_HOST=127.0.0.1
-YOUR_PORT=3307
-YOUR_USER=root
-YOUR_PASSWORD=your_password
-YOUR_DB_NAME=football_dw
-```
+`.env.example` lists every variable with a short description. `.env` is in `.gitignore`, so the password stays on your machine.
 
 ### 2. Database
 
@@ -193,7 +194,7 @@ docker compose up -d
 docker compose ps    # wait until the db service is "healthy"
 ```
 
-MySQL is available at `127.0.0.1:3307`.
+MySQL is available at `127.0.0.1:3307`. A second, empty MySQL for the integration tests (`test-db`) starts at `127.0.0.1:3308`; it keeps its data in memory, so it is empty after every restart.
 
 ### 3. Python environment
 
@@ -234,26 +235,43 @@ Steps 3–6 can also be run with the scripts in the `backend` directory: `script
 
 ## Tests
 
-Backend (pytest), from `backend`:
+| Side | Type | Tool | Tests | What they check | Needs |
+|---|---|---|---:|---|---|
+| Backend | Unit | pytest | 349 | ETL steps, cleaning, SQL of tables and views, statistics, ML, API | nothing |
+| Backend | Integration | pytest | 5 | schema and ETL on a real MySQL, `/predict/data-stats` on its data | `test-db` service |
+| Frontend | Unit | Vitest | 59 | components, hooks and helpers in jsdom, with a mocked API | nothing |
+| Frontend | End-to-end | Playwright | 6 | the prediction form in Chromium, from input to result, with the real API; the layout on a small phone | backend dependencies, Chromium |
+
+The counts include every case of a parametrized test. All four run in CI on every pull request.
+
+### Backend
+
+From `backend`, with `pip install -r requirements-dev.txt`:
 
 ```bash
-pip install -r requirements-dev.txt
-python -m pytest
+python -m pytest                   # unit tests
+python -m pytest -m integration    # integration tests
 ```
 
-Frontend (Vitest), from `frontend`:
+The unit tests need neither the database nor the dataset. The integration tests need the `test-db` service (`docker compose up -d test-db`, or the whole `docker compose up -d`): they create the schema in `football_dw_test` on `127.0.0.1:3308`, run the ETL on the small CSV files in `tests/integration/data/` and call the API endpoints that read the database. They use `YOUR_USER` and `YOUR_PASSWORD` from `.env`, and never touch `football_dw` or the files in `csv/`.
+
+### Frontend
+
+From `frontend`:
 
 ```bash
-pnpm test
+pnpm test                               # unit tests
+pnpm exec playwright install chromium   # once, for the end-to-end tests
+pnpm test:e2e                           # end-to-end tests
 ```
 
-The unit tests need neither the database nor the dataset.
+The end-to-end tests need the backend dependencies (for example the activated venv). Playwright starts the API (`:8080`) and the Vite dev server (`:5173`), or reuses them when `docker compose up` already runs. They need no database.
 
 ## CI/CD
 
 GitHub Actions runs two workflows from `.github/workflows/`:
 
-- **CI** (`ci.yml`), on every pull request: the backend unit tests, `ruff`, `mkdocs build --strict`, a check that `docs/api/` and `frontend/src/api/generated/` are up to date, then Prettier, ESLint (no warnings), Vitest and the frontend build. It also builds both production Docker images.
+- **CI** (`ci.yml`), on every pull request: the backend unit tests, the integration tests against a MySQL service container, `ruff`, `mkdocs build --strict`, a check that `docs/api/` and `frontend/src/api/generated/` are up to date, then Prettier, ESLint (no warnings), Vitest and the frontend build, and the Playwright end-to-end tests. It also builds both production Docker images.
 - **CD** (`cd.yml`), on a push to `main` or a `v*` tag: runs CI, then pushes the production images to the GitHub Container Registry:
   - `ghcr.io/tomson218/football-analytics-backend`: the API without auto-reload, on port 8080.
   - `ghcr.io/tomson218/football-analytics-frontend`: the built app served by nginx, on port 80.
@@ -295,8 +313,8 @@ football-analytics/
 - [x] **Machine learning**: CatBoost models that predict whether the home team avoids defeat
 - [x] **Frontend**: React app that sends odds to the API and shows the prediction
 - [x] **Unit tests**: pytest for the backend, Vitest for the frontend
-- [ ] **Integration tests**: the ETL and the API against a real MySQL database
-- [ ] **End-to-end tests**: the prediction form in a browser, from input to result
+- [x] **Integration tests**: the ETL and the API against a real MySQL database
+- [x] **End-to-end tests**: the prediction form in a browser, from input to result
 - [x] **Docker**: `docker compose` for the database, API and web app
 - [x] **CI/CD**: GitHub Actions checks every pull request and publishes the images
 

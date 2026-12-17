@@ -3,17 +3,17 @@ test_dim_season.py — Tests of the dim season (etl).
 """
 from datetime import date
 import pytest
-from dim_season import build_season, first_season_year, generate_seasons, map_dates_to_seasons
+from dim_season import build_season, season_start_year, generate_seasons, map_dates_to_seasons
 
 
-@pytest.mark.parametrize(('first_date', 'expected'), [
+@pytest.mark.parametrize(('day', 'expected'), [
     (date(2021, 6, 30), 2020),
     (date(2021, 7, 1), 2021),
     (date(2020, 8, 1), 2020),
     (date(2021, 1, 1), 2020),
 ])
-def test_first_season_year(first_date, expected):
-    result = first_season_year(first_date)
+def test_season_start_year(day, expected):
+    result = season_start_year(day)
 
     assert result == expected
 
@@ -45,6 +45,15 @@ def test_generate_seasons_covers_every_year():
 
     result = [season['name'] for season in seasons]
     expected = ['2020/21', '2021/22', '2022/23']
+
+    assert result == expected
+
+
+def test_generate_seasons_ends_with_the_season_of_the_last_match():
+    seasons = generate_seasons(date(2020, 8, 1), date(2022, 1, 15))
+
+    result = [season['name'] for season in seasons]
+    expected = ['2020/21', '2021/22']
 
     assert result == expected
 

@@ -12,11 +12,11 @@ INSERT_SQL = """
         """
 
 
-def first_season_year(first_date):
-    """Start year of the season of the first match. A match played until June belongs to the season that started a year before."""
-    if first_date.month <= 6:
-        return first_date.year - 1
-    return first_date.year
+def season_start_year(day):
+    """Start year of the season of a match day. A match played until June belongs to the season that started a year before."""
+    if day.month <= 6:
+        return day.year - 1
+    return day.year
 
 
 def build_season(year):
@@ -32,7 +32,7 @@ def build_season(year):
 
 def generate_seasons(first_date, last_date):
     """Return all seasons between the first and the last match."""
-    return [build_season(year) for year in range(first_season_year(first_date), last_date.year + 1)]
+    return [build_season(year) for year in range(season_start_year(first_date), season_start_year(last_date) + 1)]
 
 
 def map_dates_to_seasons(seasons):

@@ -22,6 +22,9 @@ TARGET_CSV_PATH = os.path.join(ML_DATA_DIR, 'y_binary.csv')
 MODEL_COMPARISON_PATH = os.path.join(RESULTS_DIR, 'model_comparison.json')
 
 DB_NAME = 'football_dw'
+# throwaway database of the integration tests, the test-db service of docker-compose.yaml
+TEST_DB_NAME = 'football_dw_test'
+TEST_DB_PORT = 3308
 RAW_TABLES = ['raw_eloRatings', 'raw_Matches']
 DIMENSION_TABLES = ['dim_country', 'dim_division', 'dim_team', 'dim_season', 'dim_date']
 FACT_TABLES = ['fact_matches']
