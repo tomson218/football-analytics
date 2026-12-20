@@ -271,7 +271,7 @@ The end-to-end tests need the backend dependencies (for example the activated ve
 
 GitHub Actions runs two workflows from `.github/workflows/`:
 
-- **CI** (`ci.yml`), on every pull request: the backend unit tests, the integration tests against a MySQL service container, `ruff`, `mkdocs build --strict`, a check that `docs/api/` and `frontend/src/api/generated/` are up to date, then Prettier, ESLint (no warnings), Vitest and the frontend build, and the Playwright end-to-end tests. It also builds both production Docker images.
+- **CI** (`ci.yml`), on every pull request: the backend unit tests, the integration tests against a MySQL service container, `ruff` (docstrings and cyclomatic complexity), `mkdocs build --strict`, a check that `docs/api/` and `frontend/src/api/generated/` are up to date, then Prettier, ESLint (no warnings), Vitest and the frontend build, and the Playwright end-to-end tests. It also builds both production Docker images.
 - **CD** (`cd.yml`), on a push to `main` or a `v*` tag: runs CI, then pushes the production images to the GitHub Container Registry:
   - `ghcr.io/tomson218/football-analytics-backend`: the API without auto-reload, on port 8080.
   - `ghcr.io/tomson218/football-analytics-frontend`: the built app served by nginx, on port 80.

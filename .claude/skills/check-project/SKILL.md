@@ -22,7 +22,8 @@ Run the integration tests after changes to the ETL, the SQL or the API endpoints
 From the repository root (needs `pip install -r requirements-docs.txt`):
 
 ```bash
-ruff check backend       # Args: sections that miss a parameter
+ruff check backend       # Args: sections that miss a parameter, functions with complexity above 6
+radon cc backend -s -n B --exclude "backend/.venv/*"   # optional: complexity report per function
 mkdocs build --strict    # builds the documentation site in site/
 ```
 
