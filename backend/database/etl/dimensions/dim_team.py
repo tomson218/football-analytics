@@ -29,9 +29,8 @@ def load_dim_team(connection, cursor, elo_ratings, matches):
     team_ids = {}
 
     # teams from the Elo ratings (only rows with a club and a country)
-    for row in elo_ratings.to_dict('records'):
-        if pd.notna(row['club']) and pd.notna(row['country']):
-            register_team(cursor, team_ids, row['club'], row['country'])
+    for row in elo_ratings.dropna(subset=['club', 'country']).to_dict('records'):
+        register_team(cursor, team_ids, row['club'], row['country'])
 
     # teams from the matches, the country comes from the league
     for match in matches.to_dict('records'):
@@ -43,10 +42,9 @@ def load_dim_team(connection, cursor, elo_ratings, matches):
 
     # save the latest Elo rating of every team
     latest = elo_ratings.sort_values('date').drop_duplicates(subset=['club', 'country'], keep='last')
-    for row in latest.to_dict('records'):
-        if pd.notna(row['club']) and pd.notna(row['country']) and pd.notna(row['elo']):
-            team_id = team_ids[(row['club'], row['country'])]
-            cursor.execute(UPDATE_ELO_SQL, (float(row['elo']), team_id))
+    for row in latest.dropna(subset=['club', 'country', 'elo']).to_dict('records'):
+        team_id = team_ids[(row['club'], row['country'])]
+        cursor.execute(UPDATE_ELO_SQL, (float(row['elo']), team_id))
     connection.commit()
 
     print(f'   Loaded {len(team_ids)} teams.')

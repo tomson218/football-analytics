@@ -35,7 +35,7 @@ jobs:
         working-directory: backend
         run: python -m pytest
 
-      - name: Docstrings
+      - name: Docstrings and complexity
         run: ruff check backend
 
       - name: Documentation site
