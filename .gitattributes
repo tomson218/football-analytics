@@ -1,0 +1,2 @@
+# The Impeccable hook runs these with bash, which fails on CRLF line endings
+.claude/skills/impeccable/scripts/** text=auto eol=lf

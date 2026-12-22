@@ -17,7 +17,7 @@ const submit = () => userEvent.click(screen.getByRole('button', { name: 'Predict
 const getVisibleParts = () => ({
     prediction: screen.queryByText('74.1%') !== null,
     error: screen.queryByRole('alert') !== null,
-    resetButton: screen.queryByRole('button', { name: 'New Prediction' }) !== null,
+    resetButton: screen.queryByRole('button', { name: 'New prediction' }) !== null,
 });
 
 describe('PredictionForm', () => {
@@ -38,8 +38,8 @@ describe('PredictionForm', () => {
     describe('when valid odds are submitted', () => {
         it('sends the odds as numbers', async () => {
             const postRequest = mockPost();
-            await replaceValue(/Odd Home/, '1.85');
-            await replaceValue(/Handi Size/, '-0.5');
+            await replaceValue(/Average home odds/, '1.85');
+            await replaceValue(/Asian handicap/, '-0.5');
             await submit();
 
             const result = postRequest.mock.calls;
@@ -78,13 +78,13 @@ describe('PredictionForm', () => {
             expect(result).toEqual(expected);
         });
 
-        it('starts again after "New Prediction"', async () => {
+        it('starts again after "New prediction"', async () => {
             mockPost();
-            await replaceValue(/Odd Home/, '1.85');
+            await replaceValue(/Average home odds/, '1.85');
             await submit();
-            await userEvent.click(await screen.findByRole('button', { name: 'New Prediction' }));
+            await userEvent.click(await screen.findByRole('button', { name: 'New prediction' }));
 
-            const result = { ...getVisibleParts(), oddHome: getInput(/Odd Home/).value };
+            const result = { ...getVisibleParts(), oddHome: getInput(/Average home odds/).value };
             const expected = { prediction: false, error: false, resetButton: false, oddHome: '1.04' };
 
             expect(result).toEqual(expected);
@@ -98,9 +98,9 @@ describe('PredictionForm', () => {
             ['above the maximum', '30', { rangeUnderflow: false, rangeOverflow: true, requestCount: 0 }],
         ])('does not send odds %s', async (description, odds, expected) => {
             const postRequest = mockPost();
-            await replaceValue(/Odd Home/, odds);
+            await replaceValue(/Average home odds/, odds);
             await submit();
-            const { rangeUnderflow, rangeOverflow } = getInput(/Odd Home/).validity;
+            const { rangeUnderflow, rangeOverflow } = getInput(/Average home odds/).validity;
 
             const result = { rangeUnderflow, rangeOverflow, requestCount: postRequest.mock.calls.length };
 
@@ -109,23 +109,23 @@ describe('PredictionForm', () => {
 
         it('does not send an empty field', async () => {
             const postRequest = mockPost();
-            await userEvent.clear(getInput(/Max Draw/));
+            await userEvent.clear(getInput(/Highest draw odds/));
             await submit();
 
-            const result = [(await screen.findByText(/must be a number/)).textContent, postRequest.mock.calls.length];
-            const expected = ['Max Draw must be a number', 0];
+            const result = [(await screen.findByText('Enter a number')).textContent, postRequest.mock.calls.length];
+            const expected = ['Enter a number', 0];
 
             expect(result).toEqual(expected);
         });
 
         it('removes the message when the value is corrected', async () => {
             mockPost();
-            await userEvent.clear(getInput(/Max Draw/));
+            await userEvent.clear(getInput(/Highest draw odds/));
             await submit();
-            await screen.findByText('Max Draw must be a number');
-            await userEvent.type(getInput(/Max Draw/), '3.5');
+            await screen.findByText('Enter a number');
+            await userEvent.type(getInput(/Highest draw odds/), '3.5');
 
-            const result = screen.queryByText('Max Draw must be a number');
+            const result = screen.queryByText('Enter a number');
             const expected = null;
 
             expect(result).toBe(expected);
@@ -138,7 +138,8 @@ describe('PredictionForm', () => {
             await submit();
 
             const result = (await screen.findByRole('alert')).textContent;
-            const expected = 'Network Error';
+            const expected =
+                'No answer from the modelNetwork Error. Check that the API is running, then press Predict again.';
 
             expect(result).toBe(expected);
         });

@@ -34,6 +34,9 @@ yarn-error.log*
 .vscode/
 *.sw?
 
+# Claude Code: personal settings and hooks
+.claude/settings.local.json
+
 # OS
 .DS_Store
 Thumbs.db

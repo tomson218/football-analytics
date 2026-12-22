@@ -1,39 +1,35 @@
-import { BarChart3, Target } from 'lucide-react';
 import type { OddsPredictionResponse } from '@/api/generated/types.gen';
 import { formatPercent } from '@/lib/utils';
 
 export function ResultDisplay({ prediction }: { prediction: OddsPredictionResponse }) {
     const probability = formatPercent(prediction.probability);
     const impliedProbability = formatPercent(prediction.implied_probability);
-    const valueBetText = prediction.is_value_bet ? '✓ Yes' : '✗ No';
-    const valueBetClass = prediction.is_value_bet ? 'value-bet-yes' : 'value-bet-no';
+    const valueBetText = prediction.is_value_bet ? 'Yes' : 'No';
 
     return (
-        <section className="prediction-result" aria-label="Prediction result">
-            <article className="result-main">
-                <header className="result-main-title">
-                    <Target size={20} />
-                    <h3>P(Home No Lose)</h3>
-                </header>
+        <section aria-label="Prediction result">
+            <article>
+                <h3 className="answer-title">Home win or draw</h3>
                 <p className="result-probability">{probability}%</p>
-                <figure role="img" className="result-bar" aria-label={`Probability: ${probability}%`}>
+                <figure role="img" className="mosaic-bar" aria-label={`Probability: ${probability}%`}>
                     <span style={{ width: `${probability}%` }} />
                 </figure>
             </article>
 
-            <section className="result-cards">
-                <article className="result-card">
-                    <h3 className="result-card-title">
-                        <BarChart3 size={14} />
-                        Implied Probability
-                    </h3>
-                    <p className="result-card-value">{impliedProbability}%</p>
+            <section className="result-facts">
+                <article className="result-fact">
+                    <h3>Home win, from the average odds</h3>
+                    <p className="result-fact-value">{impliedProbability}%</p>
                 </article>
-                <article className="result-card">
-                    <h3 className="result-card-title">Value Bet</h3>
-                    <p className={`result-card-value ${valueBetClass}`}>{valueBetText}</p>
+                <article className="result-fact">
+                    <h3>Value bet</h3>
+                    <p className="result-fact-value">{valueBetText}</p>
                 </article>
             </section>
+            <p className="result-note">
+                The odds figure leaves out the draw, so the two chances do not compare directly. Do not take the value
+                bet as advice.
+            </p>
         </section>
     );
 }

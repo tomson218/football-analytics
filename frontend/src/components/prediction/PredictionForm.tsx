@@ -1,4 +1,3 @@
-import { Plane, Target } from 'lucide-react';
 import { FormProvider } from 'react-hook-form';
 import type { OddsPredictionRequest } from '@/api/generated/types.gen';
 import { usePredictHomeNoLose } from '@/api/mutations/use-predict-home-no-lose';
@@ -14,6 +13,7 @@ export function PredictionForm() {
 
     const hasError = prediction.isError;
     const hasResult = prediction.isSuccess;
+    const isWaiting = !hasError && !hasResult;
 
     const submitOdds = (odds: OddsPredictionRequest) => prediction.mutate(odds);
 
@@ -24,39 +24,44 @@ export function PredictionForm() {
     };
 
     return (
-        <Card className="prediction-card">
-            <CardHeader className="prediction-card-header">
-                <span className="prediction-card-icon">
-                    <Target size={20} />
-                </span>
-                <hgroup>
-                    <CardTitle className="prediction-card-title">Home No Lose Predictor</CardTitle>
-                    <CardDescription className="prediction-card-subtitle">
-                        CatBoost 6-feature model — top 6 features by importance, AUC 0.72
-                    </CardDescription>
-                </hgroup>
+        <Card className="predictor">
+            <CardHeader className="predictor-header">
+                <CardTitle className="predictor-title">Will the home team avoid defeat?</CardTitle>
+                <CardDescription className="predictor-subtitle">
+                    Enter the bookmaker odds of a match. The model answers with the chance of a home win or a draw.
+                </CardDescription>
             </CardHeader>
 
-            <CardContent className="prediction-card-content">
+            <CardContent className="predictor-content">
                 <FormProvider {...oddsForm}>
                     <OddsForm isPending={prediction.isPending} onSubmit={submitOdds} />
                 </FormProvider>
 
-                {hasError && (
-                    <p role="alert" className="prediction-error">
-                        <Plane size={14} />
-                        {prediction.error.message}
-                    </p>
-                )}
+                <section aria-live="polite" className="answer-panel">
+                    {isWaiting && (
+                        <>
+                            <h3 className="answer-title">No prediction yet</h3>
+                            <span aria-hidden className="mosaic-bar" />
+                            <p>Fill in the odds and press Predict. The answer appears here.</p>
+                        </>
+                    )}
 
-                {hasResult && (
-                    <>
-                        <ResultDisplay prediction={prediction.data} />
-                        <Button variant="outline" className="new-prediction-button" onClick={startNewPrediction}>
-                            New Prediction
-                        </Button>
-                    </>
-                )}
+                    {hasError && (
+                        <section role="alert">
+                            <h3 className="answer-title">No answer from the model</h3>
+                            <p>{prediction.error.message}. Check that the API is running, then press Predict again.</p>
+                        </section>
+                    )}
+
+                    {hasResult && (
+                        <>
+                            <ResultDisplay prediction={prediction.data} />
+                            <Button variant="outline" className="new-prediction-button" onClick={startNewPrediction}>
+                                New prediction
+                            </Button>
+                        </>
+                    )}
+                </section>
             </CardContent>
         </Card>
     );

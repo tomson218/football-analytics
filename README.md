@@ -19,13 +19,13 @@ Charts generated from the data in the warehouse (8,621 matches from the 2020/21â
 
 ### Prediction app
 
-The web app sends bookmaker odds and the Asian Handicap to the API, which returns the 6-feature model's probability that the home team does not lose. It compares that with the probability implied by the home odds and flags a value bet when the model's is higher.
+The web app sends bookmaker odds and the Asian Handicap to the API, which returns the 6-feature model's probability that the home team does not lose. It compares that with the probability implied by the home odds and flags a value bet when the model's is higher. The look follows a teletext football page and is described in [DESIGN.md](DESIGN.md).
 
 | Before: the form opens with each field at its minimum allowed value | After: odds entered (home 1.85, away 4.20, handicap âˆ’0.5) and prediction returned |
 |---|---|
 | ![Prediction form before entering odds](docs/images/frontend/frontend_form_empty.png) | ![Prediction form with entered odds and the result](docs/images/frontend/frontend_form_result.png) |
 
-On a phone (375 px wide) the two odds groups stack into one column, the header stays on one line, and on submit the first invalid field scrolls into view below the sticky header:
+On a phone (375 px wide) the odds keep their home, draw and away columns, the answer panel moves below the form, and on submit the first invalid field scrolls into view below the sticky header:
 
 | Odds entered | Prediction returned | Out-of-range and empty fields |
 |---|---|---|

@@ -10,7 +10,7 @@ describe('OddsField', () => {
         it('connects the label with a number input that has the allowed range', () => {
             mockGet();
             render(<OddsField fieldName="odd_home" />, { wrapper: OddsFormProvider });
-            const { type, min, max, step } = screen.getByLabelText<HTMLInputElement>(/Odd Home/);
+            const { type, min, max, step } = screen.getByLabelText<HTMLInputElement>(/Average home odds/);
 
             const result = { type, min, max, step };
             const expected = { type: 'number', min: '1.04', max: '26.13', step: '0.01' };
@@ -22,7 +22,7 @@ describe('OddsField', () => {
             mockGet();
             render(<OddsField fieldName="handi_size" />, { wrapper: OddsFormProvider });
 
-            const result = screen.getByLabelText<HTMLInputElement>(/Handi Size/).value;
+            const result = screen.getByLabelText<HTMLInputElement>(/Asian handicap/).value;
             const expected = '-3.5';
 
             expect(result).toBe(expected);
@@ -49,7 +49,7 @@ describe('OddsField', () => {
             });
 
             const result = container.textContent;
-            const expected = 'Odd Home';
+            const expected = 'Home';
 
             expect(result).toBe(expected);
         });
