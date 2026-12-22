@@ -11,17 +11,19 @@ The main component is a form with 6 fields: 5 bookmaker odds fields and 1 Asian 
 **Features:**
 
 - **Zod validation** — The schema and its min/max ranges are generated from the backend. Default values are set to the minimum.
+- **Odds table** — The fields stand in home, draw and away columns, as bookmakers print them.
 - **Feature importance** — Displayed next to each field, fetched dynamically from the API.
 - **Loading state** — Spinner shown while waiting for the prediction.
-- **Result display** — Shows predicted probability, implied probability, and whether it's a value bet.
+- **Answer panel** — Always visible: a hint before the first prediction, then the predicted probability, the implied probability and the value bet flag, or the error.
 
 ## Styles
 
-All styles are in `src/index.css`:
+All styles are in `src/index.css`. The look (a teletext football page) and its rules are in [DESIGN.md](../DESIGN.md):
 
-- **Brand colors** in `@theme`: `brand-50` … `brand-700` and `brand-end`.
-- **shadcn/ui tokens** in `:root` (`--primary`, `--border`, `--ring`, ...). The `Button`, `Card`, `Input`, `Label` and `Spinner` components in `components/ui/` take their colors from them; `--primary` is the brand color.
-- **One class per styled element** (`site-header`, `prediction-card`, `field-input`, ...) built with Tailwind's `@apply`. They are outside any CSS layer, so they can adjust a shadcn/ui component.
+- **Brand colors** in `@theme`, named after their job: `brand-page`, `brand-panel`, `brand-answer`, `brand-label`, `brand-action`, `brand-error`, ...
+- **Fonts** in `src/assets/fonts/`: Jersey 10 for headings and the answer, Archivo for everything else. Both are self-hosted Google Fonts (OFL).
+- **shadcn/ui tokens** in `:root` (`--primary`, `--border`, `--ring`, ...). The `Button`, `Card`, `Input`, `Label` and `Spinner` components in `components/ui/` take their colors from them; `--primary` is the action color.
+- **One class per styled element** (`site-header`, `answer-panel`, `field-input`, ...) built with Tailwind's `@apply`. They are outside any CSS layer, so they can adjust a shadcn/ui component.
 
 Components use only these class names, so a change of the look happens in that one file.
 
@@ -58,7 +60,7 @@ frontend/src/
 │   │   ├── OddsForm.tsx        # Form layout and Predict button
 │   │   ├── OddsField.tsx       # Label, input and error of one field
 │   │   ├── ResultDisplay.tsx   # Prediction result
-│   │   └── field-config.ts     # Labels, icons and hints of each field
+│   │   └── field-config.ts     # Labels and hints of each field
 │   └── ui/                     # shadcn/ui components (Button, Card, Input, Label, Spinner)
 ├── hooks/                      # Other custom hooks
 │   └── use-odds-form.ts        # React Hook Form setup
@@ -68,6 +70,7 @@ frontend/src/
 │   ├── odds-error.ts           # Validation messages
 │   └── odds-limits.ts          # Input range of each field
 ├── test/                       # Test helpers: providers and API mocks
+├── assets/fonts/               # Self-hosted fonts
 ├── App.tsx                     # Root component
 ├── main.tsx                    # Entry point (QueryClientProvider)
 └── index.css                   # All styles: brand colors, shadcn/ui tokens, one class per element

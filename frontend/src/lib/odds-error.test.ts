@@ -19,11 +19,11 @@ function getMessages(changes: Record<string, unknown>) {
 describe('getOddsError', () => {
     it.each([
         [{}, []],
-        [{ odd_home: 1 }, ['Odd Home must be at least 1.04']],
-        [{ max_away: 66 }, ['Max Away cannot exceed 65']],
-        [{ handi_size: Number.NaN }, ['Handi Size must be a number']],
-        [{ max_draw: 'cheap' }, ['Max Draw must be a number']],
-        [{ odd_home: 1, odd_away: 1 }, ['Odd Home must be at least 1.04', 'Odd Away must be at least 1.08']],
+        [{ odd_home: 1 }, ['At least 1.04']],
+        [{ max_away: 66 }, ['At most 65']],
+        [{ handi_size: Number.NaN }, ['Enter a number']],
+        [{ max_draw: 'cheap' }, ['Enter a number']],
+        [{ odd_home: 1, odd_away: 1 }, ['At least 1.04', 'At least 1.08']],
     ])('for %j returns %j', (changes, expected) => {
         const result = getMessages(changes);
 
