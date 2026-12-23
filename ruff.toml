@@ -1,6 +1,10 @@
-# Only the docstring rule the documentation relies on: an Args: section must list every parameter
+# D417: an Args: section must list every parameter (the documentation relies on it)
+# C901: cyclomatic complexity of a function (McCabe)
 [lint]
-select = ["D417"]
+select = ["D417", "C901"]
 
 [lint.pydocstyle]
 convention = "google"
+
+[lint.mccabe]
+max-complexity = 6

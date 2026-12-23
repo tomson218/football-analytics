@@ -77,6 +77,8 @@ export default defineConfig([
         },
         rules: {
             'no-restricted-syntax': ['warn', ...SYNTAX_RULES, ONE_COMPONENT_RULE],
+            // Cyclomatic complexity of a function, the same limit as ruff's C901 in the backend
+            complexity: ['warn', 6],
         },
     },
     {

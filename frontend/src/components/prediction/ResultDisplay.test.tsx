@@ -38,12 +38,12 @@ describe('ResultDisplay', () => {
 
     describe('value bet', () => {
         it.each([
-            [true, '✓ Yes'],
-            [false, '✗ No'],
+            [true, 'Yes'],
+            [false, 'No'],
         ])('shows a value bet of %s', (isValueBet, expected) => {
             render(<ResultDisplay prediction={{ ...prediction, is_value_bet: isValueBet }} />);
 
-            const result = screen.getByText('Value Bet').closest('article')?.querySelector('p')?.textContent;
+            const result = screen.getByText('Value bet').closest('article')?.querySelector('p')?.textContent;
 
             expect(result).toBe(expected);
         });

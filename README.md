@@ -19,13 +19,13 @@ Charts generated from the data in the warehouse (8,621 matches from the 2020/21â
 
 ### Prediction app
 
-The web app sends bookmaker odds and the Asian Handicap to the API, which returns the 6-feature model's probability that the home team does not lose. It compares that with the probability implied by the home odds and flags a value bet when the model's is higher.
+The web app sends bookmaker odds and the Asian Handicap to the API, which returns the 6-feature model's probability that the home team does not lose. It compares that with the probability implied by the home odds and flags a value bet when the model's is higher. The look follows a teletext football page and is described in [DESIGN.md](DESIGN.md).
 
 | Before: the form opens with each field at its minimum allowed value | After: odds entered (home 1.85, away 4.20, handicap âˆ’0.5) and prediction returned |
 |---|---|
 | ![Prediction form before entering odds](docs/images/frontend/frontend_form_empty.png) | ![Prediction form with entered odds and the result](docs/images/frontend/frontend_form_result.png) |
 
-On a phone (375 px wide) the two odds groups stack into one column, the header stays on one line, and on submit the first invalid field scrolls into view below the sticky header:
+On a phone (375 px wide) the odds keep their home, draw and away columns, the answer panel moves below the form, and on submit the first invalid field scrolls into view below the sticky header:
 
 | Odds entered | Prediction returned | Out-of-range and empty fields |
 |---|---|---|
@@ -271,7 +271,7 @@ The end-to-end tests need the backend dependencies (for example the activated ve
 
 GitHub Actions runs two workflows from `.github/workflows/`:
 
-- **CI** (`ci.yml`), on every pull request: the backend unit tests, the integration tests against a MySQL service container, `ruff`, `mkdocs build --strict`, a check that `docs/api/` and `frontend/src/api/generated/` are up to date, then Prettier, ESLint (no warnings), Vitest and the frontend build, and the Playwright end-to-end tests. It also builds both production Docker images.
+- **CI** (`ci.yml`), on every pull request: the backend unit tests, the integration tests against a MySQL service container, `ruff` (docstrings and cyclomatic complexity), `mkdocs build --strict`, a check that `docs/api/` and `frontend/src/api/generated/` are up to date, then Prettier, ESLint (no warnings), Vitest and the frontend build, and the Playwright end-to-end tests. It also builds both production Docker images.
 - **CD** (`cd.yml`), on a push to `main` or a `v*` tag: runs CI, then pushes the production images to the GitHub Container Registry:
   - `ghcr.io/tomson218/football-analytics-backend`: the API without auto-reload, on port 8080.
   - `ghcr.io/tomson218/football-analytics-frontend`: the built app served by nginx, on port 80.

@@ -1,4 +1,3 @@
-import { BarChart3, Brain, Database, GitBranch } from 'lucide-react';
 import { useDataStats } from '@/api/queries/use-data-stats';
 import { useModelMetrics } from '@/api/queries/use-model-metrics';
 
@@ -19,22 +18,16 @@ export function Footer() {
         <footer className="site-footer">
             <section className="footer-columns">
                 <section>
-                    <h2 className="footer-title">
-                        <BarChart3 size={14} />
-                        Football Analytics
-                    </h2>
-                    <p className="footer-text">
-                        Predict home team no-lose probability using CatBoost ML model trained on football match data
-                        from top European leagues.
+                    <h2 className="footer-title">Football Analytics</h2>
+                    <p>
+                        A CatBoost model trained on matches from top European leagues predicts whether the home team
+                        avoids defeat.
                     </p>
                 </section>
 
                 <section>
-                    <h2 className="footer-title">
-                        <GitBranch size={14} />
-                        Tech Stack
-                    </h2>
-                    <ul className="footer-list">
+                    <h2 className="footer-title">Tech Stack</h2>
+                    <ul>
                         <li>React 19 + TypeScript + Vite</li>
                         <li>FastAPI + CatBoost + MySQL</li>
                         <li>Data Warehouse (Star Schema)</li>
@@ -42,11 +35,8 @@ export function Footer() {
                 </section>
 
                 <section>
-                    <h2 className="footer-title">
-                        <Database size={14} />
-                        Data
-                    </h2>
-                    <ul className="footer-list">
+                    <h2 className="footer-title">Data</h2>
+                    <ul>
                         <li>{datasetSize}</li>
                         <li>{seasons}</li>
                         <li>
@@ -64,13 +54,8 @@ export function Footer() {
             </section>
 
             <section aria-label="Copyright and model information" className="footer-bottom">
-                <p className="footer-note">
-                    © {new Date().getFullYear()} Football Analytics. Built with React, FastAPI & CatBoost.
-                </p>
-                <p className="footer-note">
-                    <Brain size={12} />
-                    Model AUC: {modelAuc}
-                </p>
+                <p>© {new Date().getFullYear()} Football Analytics. Built with React, FastAPI & CatBoost.</p>
+                <p>Model AUC: {modelAuc}</p>
             </section>
         </footer>
     );

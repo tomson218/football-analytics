@@ -96,6 +96,7 @@ Multi-step procedures are in `.claude/skills/`: `change-api`, `change-schema`, `
 - Frontend tests are grouped with `describe`: the outer one names the component or function, nested ones the situation.
 - Test functions need no docstring; their name says what is tested. Test modules do.
 - A new function or component comes with its tests; a fixed bug with a test that fails without the fix.
+- Keep the cyclomatic complexity of a function at 6 or less: ruff (`C901`) and ESLint (`complexity`) report more. Split a function that goes over it into readable steps instead of raising the limit. `radon cc backend -s` shows the score of each Python function.
 - Delete unused code instead of keeping it.
 - KISS and YAGNI: do not add a file, component, parameter or option that only one short caller needs; inline it. No checks for situations that cannot happen.
 - The warehouse is a star schema: only `fact_matches` has foreign keys, and each one points to a dimension. Never link a dimension to another dimension; store the attributes it needs in the dimension itself.

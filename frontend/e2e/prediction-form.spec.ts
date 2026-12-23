@@ -13,12 +13,12 @@ const odds: OddsPredictionRequest = {
 };
 
 const labels: Record<keyof OddsPredictionRequest, string> = {
-    odd_home: 'Odd Home',
-    odd_away: 'Odd Away',
-    max_home: 'Max Home',
-    max_draw: 'Max Draw',
-    max_away: 'Max Away',
-    handi_size: 'Handi Size',
+    odd_home: 'Average home odds',
+    odd_away: 'Average away odds',
+    max_home: 'Highest home odds',
+    max_draw: 'Highest draw odds',
+    max_away: 'Highest away odds',
+    handi_size: 'Asian handicap',
 };
 
 async function fillOdds(page: Page, values: OddsPredictionRequest) {
@@ -53,13 +53,13 @@ test.describe('prediction form', () => {
 
             const result = {
                 probability: await page.getByRole('img', { name: /^Probability/ }).getAttribute('aria-label'),
-                impliedProbability: await readSmallCard(page, 'Implied Probability'),
-                valueBet: await readSmallCard(page, 'Value Bet'),
+                impliedProbability: await readSmallCard(page, 'Home win, from the average odds'),
+                valueBet: await readSmallCard(page, 'Value bet'),
             };
             const expected = {
                 probability: `Probability: ${toPercent(prediction.probability)}`,
                 impliedProbability: toPercent(prediction.implied_probability),
-                valueBet: prediction.is_value_bet ? '✓ Yes' : '✗ No',
+                valueBet: prediction.is_value_bet ? 'Yes' : 'No',
             };
 
             expect(result).toEqual(expected);
@@ -68,13 +68,13 @@ test.describe('prediction form', () => {
         test('starts a new prediction with the default values', async ({ page }) => {
             await fillOdds(page, odds);
             await predict(page);
-            const newPredictionButton = page.getByRole('button', { name: 'New Prediction' });
+            const newPredictionButton = page.getByRole('button', { name: 'New prediction' });
             await newPredictionButton.click();
             await newPredictionButton.waitFor({ state: 'detached' });
 
             const result = {
                 resultCount: await page.getByRole('region', { name: 'Prediction result' }).count(),
-                oddHome: await page.getByLabel('Odd Home').inputValue(),
+                oddHome: await page.getByLabel('Average home odds').inputValue(),
             };
             const expected = { resultCount: 0, oddHome: '1.04' };
 
@@ -92,10 +92,10 @@ test.describe('prediction form', () => {
             await predict(page);
 
             const result = {
-                message: await page.getByText('Odd Home cannot exceed').textContent(),
+                message: await page.getByText('At most').textContent(),
                 requestCount: predictionRequests.length,
             };
-            const expected = { message: 'Odd Home cannot exceed 26.13', requestCount: 0 };
+            const expected = { message: 'At most 26.13', requestCount: 0 };
 
             expect(result).toEqual(expected);
         });

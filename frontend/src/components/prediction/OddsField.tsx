@@ -11,7 +11,7 @@ export function OddsField({ fieldName }: { fieldName: FieldName }) {
     const { register, formState } = useFormContext<OddsPredictionRequest>();
     const { data: importance } = useFeatureImportance();
 
-    const { label, icon: Icon, step, placeholder } = fieldConfig[fieldName];
+    const { label, fullLabel, step, placeholder } = fieldConfig[fieldName];
     const { min, max } = getOddsLimits(fieldName);
 
     // the importance comes from the API, so it can be missing
@@ -19,11 +19,11 @@ export function OddsField({ fieldName }: { fieldName: FieldName }) {
     const hasImportance = importancePercent !== undefined;
     const errorMessage = formState.errors[fieldName]?.message;
     const hasError = errorMessage !== undefined;
+    const errorId = `${fieldName}-error`;
 
     return (
         <>
             <Label htmlFor={fieldName} className="field-label">
-                <Icon size={14} />
                 {label}
                 {hasImportance && <span className="field-importance">{importancePercent}%</span>}
             </Label>
@@ -35,9 +35,16 @@ export function OddsField({ fieldName }: { fieldName: FieldName }) {
                 step={step}
                 placeholder={placeholder}
                 className="field-input"
+                aria-label={fullLabel}
+                aria-invalid={hasError}
+                aria-describedby={errorId}
                 {...register(fieldName, { valueAsNumber: true })}
             />
-            {hasError && <p className="field-error">{errorMessage}</p>}
+            {hasError && (
+                <p id={errorId} className="field-error">
+                    {errorMessage}
+                </p>
+            )}
         </>
     );
 }
