@@ -1,13 +1,14 @@
 """
 testing.py — Evaluate the base CatBoost model (25 features) on the test set.
 
-Calculates Accuracy, F1, ROC AUC and LogLoss, draws the confusion matrix
+Calculates Accuracy, F1, ROC AUC and LogLoss, compares them with two baselines
+(always the same probability, and the bookmaker odds alone), draws the confusion matrix
 and shows 20 random test matches with their predictions.
 
 Export:
   - results/sample_matches_test.csv — 20 matches with predictions
   - results/confusion_matrix.png — confusion matrix
-  - results/binary_results.json — test results + results from training
+  - results/binary_results.json — test results, baselines and results from training
 """
 import json
 import os
@@ -36,6 +37,22 @@ def compute_metrics(y_true, probabilities):
     }
 
 
+def bookmaker_probabilities(X):
+    """P(HomeNoLose) from the average 1X2 odds, without the bookmaker margin."""
+    columns = [FEATURE_COLUMNS_BASE.index(name) for name in ('OddHome', 'OddDraw', 'OddAway')]
+    implied = 1 / X[:, columns]
+    return 1 - implied[:, 2] / implied.sum(axis=1)
+
+
+def compute_baselines(X_test, y_train, y_test):
+    """Test metrics of predictions made without a model; a useful model has to beat both."""
+    home_no_lose_share = np.full(len(y_test), y_train.mean())
+    return {
+        "constant": compute_metrics(y_test, home_no_lose_share),
+        "bookmaker": compute_metrics(y_test, bookmaker_probabilities(X_test)),
+    }
+
+
 def save_confusion_matrix(y_true, probabilities, auc):
     """Draw the confusion matrix as a heatmap and save it to results/."""
     matrix = confusion_matrix(y_true, to_classes(probabilities))
@@ -53,8 +70,8 @@ def save_confusion_matrix(y_true, probabilities, auc):
     print(f"\nConfusion matrix saved -> {image_path}")
 
 
-def save_results(metrics, training_results):
-    """Save the test metrics together with the training results to binary_results.json."""
+def save_results(metrics, baselines, training_results):
+    """Save the test metrics, the baselines and the training results to binary_results.json."""
     results = {
         "task": "HomeNoLose vs AwayWin",
         "model": "Base (25 features)",
@@ -64,6 +81,7 @@ def save_results(metrics, training_results):
         "test_f1": metrics["f1"],
         "test_auc": metrics["auc"],
         "test_logloss": metrics["logloss"],
+        "baselines": baselines,
         "training_time_sec": training_results["training_time_sec"],
         "best_params": training_results["best_params"],
         "final_validation_metrics": training_results["validation_metrics"],
@@ -116,6 +134,7 @@ def main():
 
     probabilities = model.predict_proba(X_test)[:, 1]
     metrics = compute_metrics(y_test, probabilities)
+    baselines = compute_baselines(X_test, y_train, y_test)
 
     print("\n" + "=" * 40)
     print("TESTING RESULTS")
@@ -124,9 +143,11 @@ def main():
     print(f"F1-score : {metrics['f1']:.4f}")
     print(f"ROC AUC  : {metrics['auc']:.4f}")
     print(f"LogLoss  : {metrics['logloss']:.4f}")
+    print("\nBaselines:")
+    print(pd.DataFrame(baselines).T.to_string(float_format="{:.4f}".format))
 
     save_confusion_matrix(y_test, probabilities, metrics["auc"])
-    save_results(metrics, training_results)
+    save_results(metrics, baselines, training_results)
 
     sample = build_sample(X_test, y_test, probabilities)
     print("\n" + "=" * 40)

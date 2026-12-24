@@ -19,7 +19,7 @@ Charts generated from the data in the warehouse (8,621 matches from the 2020/21�
 
 ### Prediction app
 
-The web app sends bookmaker odds and the Asian Handicap to the API, which returns the 6-feature model's probability that the home team does not lose. It compares that with the probability implied by the home odds and flags a value bet when the model's is higher. The look follows a teletext football page and is described in [DESIGN.md](DESIGN.md).
+The web app sends bookmaker odds and the Asian Handicap to the API, which returns the 6-feature model's probability that the home team does not lose. It compares that with the probability of a home win or draw implied by the best odds and flags a value bet when the model's is higher. The look follows a teletext football page and is described in [DESIGN.md](DESIGN.md).
 
 | Before: the form opens with each field at its minimum allowed value | After: odds entered (home 1.85, away 4.20, handicap −0.5) and prediction returned |
 |---|---|
@@ -49,7 +49,7 @@ The project uses the **[Club Football Match Data (2000–2025)](https://www.kagg
 1. **Extract** — loads the CSV files into the `raw_eloRatings` and `raw_Matches` tables.
 2. **Clean** — converts types and fills in missing or invalid values.
 3. **Load** — loads 5 dimension tables and the `fact_matches` fact table in a star schema.
-4. **Export** — saves the raw data to `backend/csv/raw/` and the dimensions to `backend/csv/clean/`.
+4. **Export** — saves the dimensions to `backend/csv/clean/`. The input files in `backend/csv/raw/` are only read.
 
 | Table | Contents |
 |---|---|
@@ -237,8 +237,8 @@ Steps 3–6 can also be run with the scripts in the `backend` directory: `script
 
 | Side | Type | Tool | Tests | What they check | Needs |
 |---|---|---|---:|---|---|
-| Backend | Unit | pytest | 349 | ETL steps, cleaning, SQL of tables and views, statistics, ML, API | nothing |
-| Backend | Integration | pytest | 5 | schema and ETL on a real MySQL, `/predict/data-stats` on its data | `test-db` service |
+| Backend | Unit | pytest | 351 | ETL steps, cleaning, SQL of tables and views, statistics, ML, API | nothing |
+| Backend | Integration | pytest | 6 | schema and ETL on a real MySQL, `/predict/data-stats` on its data | `test-db` service |
 | Frontend | Unit | Vitest | 59 | components, hooks and helpers in jsdom, with a mocked API | nothing |
 | Frontend | End-to-end | Playwright | 6 | the prediction form in Chromium, from input to result, with the real API; the layout on a small phone | backend dependencies, Chromium |
 

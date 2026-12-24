@@ -18,7 +18,7 @@ export function ResultDisplay({ prediction }: { prediction: OddsPredictionRespon
 
             <section className="result-facts">
                 <article className="result-fact">
-                    <h3>Home win, from the average odds</h3>
+                    <h3>Home win or draw, from the best odds</h3>
                     <p className="result-fact-value">{impliedProbability}%</p>
                 </article>
                 <article className="result-fact">
@@ -27,8 +27,8 @@ export function ResultDisplay({ prediction }: { prediction: OddsPredictionRespon
                 </article>
             </section>
             <p className="result-note">
-                The odds figure leaves out the draw, so the two chances do not compare directly. Do not take the value
-                bet as advice.
+                A value bet means the model gives a higher chance than the best odds for a home win and a draw. It is
+                not betting advice.
             </p>
         </section>
     );

@@ -38,7 +38,7 @@ SELECT
 FROM fact_matches AS f
 JOIN dim_team AS t ON f.home_team_id = t.team_id OR f.away_team_id = t.team_id
 JOIN dim_season AS s ON f.season_id = s.season_id
-WHERE t.name = 'Manchester City'
+WHERE t.name = 'Real Madrid'
   AND s.season_name = '2023/24'
 GROUP BY t.name, s.season_name;
 

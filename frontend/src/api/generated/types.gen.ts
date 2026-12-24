@@ -153,7 +153,7 @@ export type OddsPredictionResponse = {
     /**
      * Implied Probability
      *
-     * Probability implied by the average home odds: 1 / odd_home.
+     * Probability of a home win or draw implied by the best odds: 1 / max_home + 1 / max_draw, at most 1. A bet on both results breaks even at it.
      */
     implied_probability: number;
     /**

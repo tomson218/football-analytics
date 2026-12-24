@@ -27,20 +27,20 @@ def test_to_snake(feature_name, expected):
     assert result == expected
 
 
-@pytest.mark.parametrize(('odd_home', 'expected'), [(2.0, 0.5), (1.25, 0.8), (4.0, 0.25)])
-def test_implied_probability_is_one_over_the_home_odds(monkeypatch, odd_home, expected):
+@pytest.mark.parametrize(('max_home', 'max_draw', 'expected'), [(2.0, 4.0, 0.75), (4.0, 4.0, 0.5), (1.06, 2.2, 1.0)])
+def test_implied_probability_covers_a_home_win_and_a_draw(monkeypatch, max_home, max_draw, expected):
     monkeypatch.setattr(predict, 'get_model', lambda: FakeModel(0.7))
 
-    result = predict.predict_home_no_lose({**FEATURES, 'OddHome': odd_home})['implied_probability']
+    result = predict.predict_home_no_lose({**FEATURES, 'MaxHome': max_home, 'MaxDraw': max_draw})['implied_probability']
 
     assert result == expected
 
 
-@pytest.mark.parametrize(('probability', 'expected'), [(0.6, True), (0.5, False), (0.4, False)])
+@pytest.mark.parametrize(('probability', 'expected'), [(0.8, True), (0.75, False), (0.6, False)])
 def test_value_bet_only_when_the_model_gives_more_than_the_odds(monkeypatch, probability, expected):
     monkeypatch.setattr(predict, 'get_model', lambda: FakeModel(probability))
 
-    result = predict.predict_home_no_lose(FEATURES)['is_value_bet']
+    result = predict.predict_home_no_lose({**FEATURES, 'MaxHome': 2.0, 'MaxDraw': 4.0})['is_value_bet']
 
     assert result is expected
 

@@ -2,9 +2,10 @@
 test_evaluation.py — Tests of the evaluation (ml).
 """
 import numpy as np
+import pandas as pd
 import pytest
 from plot_training_curves import label_offsets
-from testing import build_sample, choose_sample, class_names, compute_metrics
+from testing import bookmaker_probabilities, build_sample, choose_sample, class_names, compute_baselines, compute_metrics
 from common.constants import FEATURE_COLUMNS_BASE
 
 
@@ -20,6 +21,31 @@ def test_compute_metrics_of_perfect_predictions():
 def test_compute_metrics_of_useless_predictions():
     result = compute_metrics(np.array([1, 0]), np.array([0.5, 0.5]))['auc']
     expected = 0.5
+
+    assert result == expected
+
+
+def build_features(odds):
+    """Feature rows with the given (OddHome, OddDraw, OddAway); the other features are 0."""
+    matches = pd.DataFrame(0.0, index=range(len(odds)), columns=FEATURE_COLUMNS_BASE)
+    matches[['OddHome', 'OddDraw', 'OddAway']] = odds
+    return matches.values
+
+
+def test_bookmaker_probability_leaves_out_the_margin():
+    # implied 0.6 + 0.3 + 0.3 = 1.2, so the away win gets 0.3 / 1.2
+    result = bookmaker_probabilities(build_features([(1 / 0.6, 1 / 0.3, 1 / 0.3)])).tolist()
+    expected = pytest.approx([0.75])
+
+    assert result == expected
+
+
+def test_baselines_separate_the_odds_from_a_constant():
+    features = build_features([(1.2, 7.0, 15.0), (9.0, 5.0, 1.3)])
+
+    baselines = compute_baselines(features, np.array([1, 1, 0]), np.array([1, 0]))
+    result = {name: metrics['auc'] for name, metrics in baselines.items()}
+    expected = {'constant': 0.5, 'bookmaker': 1.0}
 
     assert result == expected
 

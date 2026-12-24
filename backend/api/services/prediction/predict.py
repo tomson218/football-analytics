@@ -19,8 +19,9 @@ def predict_home_no_lose(features):
     model_input = pd.DataFrame([features], columns=FEATURE_COLUMNS_6)
     probability = float(get_model().predict_proba(model_input)[0][1])
 
-    # probability that the bookmaker odds imply (odds are always >= 1.04, see the API model)
-    implied_probability = 1.0 / features['OddHome']
+    # the stake split over a home win and a draw at the best odds breaks even at this probability;
+    # odds that never pay back the stake give more than 1, so it is capped
+    implied_probability = min(1 / features['MaxHome'] + 1 / features['MaxDraw'], 1.0)
 
     return {
         'probability': round(probability, 4),

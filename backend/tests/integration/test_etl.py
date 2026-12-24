@@ -1,13 +1,14 @@
 """
 test_etl.py — Tests of the ETL against the test database (integration).
 """
-import os
 from decimal import Decimal
-import pandas as pd
+from pathlib import Path
 import pytest
 from common.constants import DIMENSION_TABLES, FACT_TABLES, RAW_TABLES
 
 pytestmark = pytest.mark.integration
+
+DATA_DIR = Path(__file__).parent / 'data'
 
 
 def fetch_rows(connection, query):
@@ -58,8 +59,15 @@ def test_team_keeps_its_latest_elo_rating(warehouse):
     assert result == expected
 
 
-def test_raw_export_keeps_only_top_league_matches_in_the_date_range(warehouse, raw_csv_dir):
-    result = pd.read_csv(os.path.join(raw_csv_dir, 'raw_Matches.csv'))['id'].tolist()
-    expected = [1, 2, 3, 4]
+def test_only_top_league_matches_in_the_date_range_are_loaded(warehouse):
+    result = fetch_rows(warehouse, 'SELECT rm.id FROM raw_Matches AS rm ORDER BY rm.id')
+    expected = [(1,), (2,), (3,), (4,)]
+
+    assert result == expected
+
+
+def test_etl_does_not_change_its_input_files(warehouse, raw_csv_dir):
+    result = [(raw_csv_dir / name).read_bytes() for name in ('raw_Matches.csv', 'raw_eloRatings.csv')]
+    expected = [(DATA_DIR / name).read_bytes() for name in ('raw_Matches.csv', 'raw_eloRatings.csv')]
 
     assert result == expected

@@ -9,7 +9,7 @@ describe('ResultDisplay', () => {
             render(<ResultDisplay prediction={prediction} />);
 
             const result = screen.getAllByText(/%$/).map(({ textContent }) => textContent);
-            const expected = ['74.1%', '54.0%'];
+            const expected = ['74.1%', '79.9%'];
 
             expect(result).toEqual(expected);
         });

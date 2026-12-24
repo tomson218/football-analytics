@@ -5,7 +5,7 @@ Steps:
   1. raw CSV files -> raw_eloRatings + raw_Matches
   2. clean the raw data in memory (pandas)
   3. cleaned data -> 5 dimension tables + fact_matches
-  4. export: raw data to csv/raw/, dimensions to csv/clean/
+  4. export: dimensions to csv/clean/
 
 Run main_dw_db.py first (it creates the tables), then this script.
 """
@@ -33,7 +33,6 @@ from truncate_dw import truncate_dw_tables
 from load_dimensions import load_dimensions
 from load_fact_matches import load_fact_matches
 from fetch_dataframe import fetch_dataframe
-from export_raw import export_raw_data
 from export_dimensions import export_dimension_tables
 from print_summary import print_summary
 
@@ -49,7 +48,6 @@ def main(raw_csv_dir=RAW_CSV_DIR, clean_csv_dir=CLEAN_CSV_DIR):
     print('2. Loading raw data from CSV to football_dw...')
     load_raw_elo(connection, cursor, raw_csv_dir)
     load_raw_matches(connection, cursor, raw_csv_dir)
-    export_raw_data(cursor, raw_csv_dir)
 
     # transform
     matches = fetch_dataframe(cursor, "SELECT rm.* FROM raw_Matches AS rm")
@@ -67,7 +65,6 @@ def main(raw_csv_dir=RAW_CSV_DIR, clean_csv_dir=CLEAN_CSV_DIR):
     connection.close()
 
     print('\nData warehouse loaded successfully!')
-    print(f'Raw data saved to: {raw_csv_dir}')
     print(f'Dimension data saved to: {clean_csv_dir}')
 
 

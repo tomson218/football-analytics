@@ -26,8 +26,8 @@ Opened from the GitHub README or run locally with Docker Compose, on a desktop o
 ## Capabilities and Constraints
 
 - Inputs: average odds (home, away), highest odds (home, draw, away) and the Asian handicap. Their limits come from the API schema.
-- Outputs: probability of home win or draw, probability implied by the home odds (`1 / odd_home`), and a value bet flag.
-- Known issue: the implied probability covers a home win only, while the model covers a home win or a draw. The value bet flag is therefore unreliable, and the interface must not promote it as advice.
+- Outputs: probability of home win or draw, probability of a home win or draw implied by the best odds (`1 / max_home + 1 / max_draw`, at most 1), and a value bet flag.
+- Both probabilities cover a home win or a draw, so they can be compared. The value bet flag has not been tested on past results, and the interface must not promote it as advice.
 - The API reports how much each input influences the model, and the test AUC (0.72).
 - Layout and labels may change. The API and the model stay as they are.
 

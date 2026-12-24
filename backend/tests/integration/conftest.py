@@ -15,7 +15,7 @@ DATA_DIR = os.path.join(os.path.dirname(__file__), 'data')
 
 @pytest.fixture(scope='session')
 def raw_csv_dir(tmp_path_factory):
-    # a copy, because the ETL overwrites its input files
+    # a copy, so that a test can check that the ETL leaves its input files unchanged
     return shutil.copytree(DATA_DIR, tmp_path_factory.mktemp('raw'), dirs_exist_ok=True)
 
 

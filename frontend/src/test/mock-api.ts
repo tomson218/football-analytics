@@ -25,7 +25,7 @@ export const featureImportance = {
     handi_size: 0,
 };
 
-export const prediction = { probability: 0.7412, implied_probability: 0.5405, is_value_bet: true };
+export const prediction = { probability: 0.7412, implied_probability: 0.7986, is_value_bet: false };
 
 const responses: Record<string, unknown> = {
     '/predict/data-stats': dataStats,

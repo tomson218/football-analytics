@@ -67,7 +67,7 @@ The ranges are the minimum and maximum values seen in the training data. A missi
 | Field | Type | Description |
 |---|---|---|
 | `probability` | float | Model probability that the home team does not lose, 0–1 |
-| `implied_probability` | float | Probability implied by the home odds: `1 / odd_home` |
+| `implied_probability` | float | Probability of a home win or draw implied by the best odds: `1 / max_home + 1 / max_draw`, at most 1 |
 | `is_value_bet` | bool | `true` when `probability` is higher than `implied_probability` |
 
 **Example**
@@ -79,10 +79,10 @@ curl -X POST http://localhost:8080/predict/home-no-lose \
 ```
 
 ```json
-{ "probability": 0.7412, "implied_probability": 0.5405, "is_value_bet": true }
+{ "probability": 0.7412, "implied_probability": 0.7986, "is_value_bet": false }
 ```
 
-The model gives the home team a 74.1% chance of not losing, while the home odds imply about 54%, so the match is flagged as a value bet. Note that `implied_probability` covers a home win only, whereas `probability` also includes the draw. The value-bet flag compares those two as the app does, so it should be read as a rough signal, not a betting recommendation.
+The model gives the home team a 74.1% chance of not losing. Betting on both a home win and a draw at the best odds breaks even at 79.9% (1 / 1.92 + 1 / 3.60), so this match is not a value bet. The flag has not been tested on past results, so read it as a signal, not a betting recommendation.
 
 ### `GET /predict/feature-importance`
 
@@ -146,10 +146,7 @@ api/
 | Function | File | Description |
 |---|---|---|
 | `get_model()` | `load_model.py` | Loads `catboost_6feat.cbm` and returns the `CatBoostClassifier`. The model is loaded on the first call and cached for later calls. |
-| `predict_home_no_lose(features)` | `predict.py` | Takes a dict with `OddHome`, `OddAway`, `MaxHome`, `MaxDraw`, `MaxAway` and `HandiSize`. Returns `probability`, `implied_probability` (`1 / OddHome`) and `is_value_bet`, rounded to 4 decimals. |
-| `predict_probability(features)` | `predict.py` | Returns the model's P(HomeNoLose). |
-| `implied_probability(odds)` | `predict.py` | Returns `1 / odds`. |
-| `is_value_bet(model_probability, odds_probability)` | `predict.py` | True when the model probability is higher than the implied one. |
+| `predict_home_no_lose(features)` | `predict.py` | Takes a dict with `OddHome`, `OddAway`, `MaxHome`, `MaxDraw`, `MaxAway` and `HandiSize`. Returns `probability`, `implied_probability` (`1 / MaxHome + 1 / MaxDraw`, at most 1) and `is_value_bet`, rounded to 4 decimals. |
 | `get_feature_importance()` | `feature_importance.py` | Returns the model's feature importance as percentages, with snake_case keys (`odd_home`, …). |
 | `to_snake(feature_name)` | `feature_importance.py` | Converts a CamelCase feature name to snake_case, e.g. `OddHome` → `odd_home`. |
 | `get_model_metrics()` | `model_metrics.py` | Reads `model_comparison.json` and returns the 6-feature model's test AUC, accuracy and F1, rounded to 2 decimals. |
@@ -167,7 +164,7 @@ predict_home_no_lose({
     "OddHome": 1.85, "OddAway": 4.20, "MaxHome": 1.92,
     "MaxDraw": 3.60, "MaxAway": 4.40, "HandiSize": -0.5,
 })
-# {'probability': 0.7412, 'implied_probability': 0.5405, 'is_value_bet': True}
+# {'probability': 0.7412, 'implied_probability': 0.7986, 'is_value_bet': False}
 ```
 
 ### `models/`

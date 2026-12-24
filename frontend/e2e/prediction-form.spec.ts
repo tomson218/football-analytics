@@ -53,7 +53,7 @@ test.describe('prediction form', () => {
 
             const result = {
                 probability: await page.getByRole('img', { name: /^Probability/ }).getAttribute('aria-label'),
-                impliedProbability: await readSmallCard(page, 'Home win, from the average odds'),
+                impliedProbability: await readSmallCard(page, 'Home win or draw, from the best odds'),
                 valueBet: await readSmallCard(page, 'Value bet'),
             };
             const expected = {

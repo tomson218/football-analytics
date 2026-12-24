@@ -57,5 +57,5 @@ echo "Data warehouse (football_dw) is ready with:"
 echo "  - 5 dimension tables (dim_country, dim_division, dim_team, dim_season, dim_date)"
 echo "  - 1 fact table (fact_matches)"
 echo "  - 2 raw staging tables (raw_eloRatings, raw_Matches)"
-echo "  - CSV exports in csv/raw/ and csv/clean/"
+echo "  - CSV exports in csv/clean/"
 echo

@@ -117,17 +117,14 @@ Multi-step procedures are in `.claude/skills/`: `change-api`, `change-schema`, `
 ## Safety
 
 - Never commit or print `.env`, and never hardcode credentials.
-- The ETL truncates the warehouse and overwrites its own input files in `backend/csv/raw/` with rows filtered to `TOP_LEAGUES` and the date range. Widening those filters later needs the original Kaggle files. The CSVs are not in git, so check for a backup before running it.
+- The ETL truncates the warehouse and reloads it from `backend/csv/raw/`, which it only reads. Files saved there by an older version hold only `TOP_LEAGUES` and the date range, so widening those filters needs the original Kaggle files. The CSVs are not in git.
 - `docker compose down -v` deletes the database. Ask before running it, the ETL, or model training.
 
 ## Known issues
 
 Do not treat these as intended behaviour. Remove each entry once fixed.
 
-- `services/prediction/predict.py` compares P(home win or draw) with `1 / OddHome`, which covers a home win only, so `is_value_bet` is wrong.
 - `train_models.py` uses a random split, so training data includes matches later than test matches.
 - `clean.py` imputes with statistics from the full dataset, including test rows.
-- Model results have no majority-class or bookmaker baseline.
-- `export_raw.py` overwrites the ETL's input CSVs (see Safety).
-- `sample_dw_queries.sql` queries Manchester City, but the warehouse has no Premier League matches.
-- Python dependencies are unpinned.
+- `testing.py` computes a constant and a bookmaker baseline, but README does not show them until it is run again.
+

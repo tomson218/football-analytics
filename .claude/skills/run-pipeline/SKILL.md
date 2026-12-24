@@ -6,9 +6,9 @@ disable-model-invocation: true
 
 # Run the data pipeline
 
-The ETL truncates every warehouse table and overwrites the CSV files in `backend/csv/raw/` with filtered rows.
+The ETL truncates every warehouse table and reloads it from the CSV files in `backend/csv/raw/`, which it only reads.
 
-1. **Check the backup**: ask the user whether the original Kaggle CSV files are saved outside `backend/csv/raw/`. Stop if they are not sure.
+1. **Check the input**: `raw_Matches.csv` and `raw_eloRatings.csv` must be in `backend/csv/raw/`. Stop if one is missing, because the ETL empties the tables first.
 2. **Check the database**: `docker compose ps` must show `db` as healthy. If not: `docker compose up -d db`.
 3. **Check for old tables**: a database with `*_key` columns must be migrated first, or the ETL empties the tables and then fails. Follow "Upgrading an existing database" in `README.md`.
 4. From `backend/`, with the virtual environment active:

@@ -1,4 +1,4 @@
 -r requirements.txt
 pytest>=9.2,<10
-httpx2
+httpx2==2.18.2
 radon>=6
